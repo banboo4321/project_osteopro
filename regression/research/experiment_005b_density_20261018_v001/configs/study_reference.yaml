@@ -1,0 +1,61 @@
+study:
+  name: outer5_local_global_20261018_v002
+  output_root: /root/autodl-tmp/bmd_project/outputs/experiment_005
+  preparation: /root/autodl-tmp/bmd_project/outputs/prepared/seed42_20261012_run002
+  reference_statistics: /root/autodl-tmp/bmd_project/outputs/experiment_002_vertebral_sets/dev_seed42_20261016_v001/patch_statistics_train_val.csv
+  manifest_sha256: 0563214ecd312f8d5a80fb98204d93cb52cb73e66a3fd64f5af8d043d321b053
+  splits_sha256: 4324bf532559be33fe142adc241fe6aaa0f4d311d468681cf5d46d76ae27f5a3
+  statistics_sha256: d09e5768ca7c42c75f642f5ed345c0c0c34447536952fd4dd3f0a8f5bda684b8
+  outer_folds: 5
+  split_seed: 20261018
+  inner_fraction: 0.2
+  primary_seed: 42
+  primary_methods: [mean, transformer, gap_matched, gated_mil, transformer_aux, legacy_stats]
+  repeat_seeds: [2026, 3407]
+  repeat_methods: [transformer, transformer_aux]
+  planned_fits: 50
+  minimum_free_disk_gb: 2.0
+data:
+  levels: [6, 7, 8, 9, 10, 11, 12]
+  patch_shape: [96, 128, 128]
+  minimum_levels: 3
+  normalization_epsilon: 1.0e-6
+  flip_probability: 0.5
+  target: report_L1_L4_overall_BMD
+model:
+  channels: [16, 32, 64, 128]
+  stem_stride: [4, 2, 2]
+  dimension: 128
+  heads: 4
+  layers: 2
+  feedforward: 256
+  dropout: 0.1
+  gated_attention_hidden: 64
+  auxiliary_weight: 0.25
+  auxiliary_dropout: 0.0
+  legacy_stem_stride: [3, 2, 2]
+  legacy_stage_channels: [32, 64, 128, 256]
+  legacy_stage_blocks: [2, 2, 2, 2]
+  legacy_stage_strides: [1, 2, 2, 2]
+  legacy_dropout: 0.3
+training:
+  epochs: 50
+  warmup_epochs: 10
+  patient_batch_size: 2
+  accumulation_steps: 4
+  workers: 2
+  warmup_learning_rate: 0.0001
+  encoder_learning_rate: 0.00003
+  fusion_learning_rate: 0.0003
+  minimum_learning_rate_ratio: 0.03
+  weight_decay: 0.001
+  gradient_clip_norm: 1.0
+  huber_delta: 1.0
+  amp_dtype: bfloat16
+analysis:
+  bootstrap_seed: 20261018
+  bootstrap_resamples: 2000
+  primary_contrast: [transformer, transformer_aux]
+  random_masks_per_count: 3
+  include_all_single_level_deletions: true
+  holdout_evaluation: false

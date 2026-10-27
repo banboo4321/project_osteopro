@@ -1,0 +1,14 @@
+original_source: /root/autodl-tmp/bmd_project/research/experiment_005_v002
+original_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_v002
+recovery_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_recovery_v001
+expected_completed: 35
+expected_remaining: 15
+authorization_date_cst: '2026-10-18'
+interrupted_fit:
+  fold: 2
+  seed: 2026
+  method: transformer_aux
+  completed_epochs: 6
+  action: fresh_50_epoch_attempt_in_new_directory
+cohort_statement: collaborator reports mixed multicenter data; patient center identifiers unavailable
+ethics_statement: collaborator reports ethics arrangements in place; approval details pending manuscript preparation

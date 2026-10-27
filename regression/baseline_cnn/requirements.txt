@@ -1,0 +1,11 @@
+# Core versions validated on the project server; use the CUDA 12.4 wheel index.
+--extra-index-url https://download.pytorch.org/whl/cu124
+torch==2.5.1+cu124
+numpy==1.26.4
+pandas==2.2.3
+scipy==1.14.1
+scikit-learn==1.5.2
+openpyxl==3.1.5
+PyYAML==6.0.2
+matplotlib==3.9.2
+tqdm==4.66.2

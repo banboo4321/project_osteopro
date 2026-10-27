@@ -1,0 +1,22 @@
+study:
+  name: exp004_matched_initialization_and_controls
+  group_name: controls_20261017_v001
+  output_root: /root/autodl-tmp/bmd_project/outputs/experiment_004_controls
+  reference_suite: /root/autodl-tmp/bmd_project/outputs/experiment_002_vertebral_sets/dev_seed42_20261016_v001
+  reference_group: /root/autodl-tmp/bmd_project/outputs/experiment_003_ablation_stability/followup_20261016_v001
+  seeds: [42, 2026, 3407]
+  variants: [gap_matched, mean_subset, gated_mil]
+constraints:
+  new_fits: 9
+  epochs_per_fit: 50
+  holdout_evaluation: false
+  automatic_search: false
+  minimum_free_disk_gb: 2.0
+  require_exact_reference_warmup: true
+model_controls:
+  gated_attention_hidden: 64
+analysis:
+  bootstrap_seed: 20261017
+  patient_bootstrap_resamples: 2000
+  primary_metric: mae
+  seed_repeats_are_not_cross_validation: true

@@ -1,0 +1,14 @@
+primary_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_recovery_v001
+recovery_source: /root/autodl-tmp/bmd_project/research/experiment_005_recovery_20261018_v001
+original_source: /root/autodl-tmp/bmd_project/research/experiment_005_v002
+output_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_density_transfer_20261018_v001
+methods: [transformer, transformer_aux]
+seed: 42
+folds: [0, 1, 2, 3, 4]
+fits: 10
+density:
+  minimum_bandwidth: 0.03
+  inverse_power: 0.5
+  minimum_weight: 0.5
+  maximum_weight: 2.0
+authorization_date_cst: '2026-10-18'

@@ -1,0 +1,25 @@
+extends: baseline_t6_t12.yaml
+experiment:
+  name: experiment_001_plain_cnn
+  description: Single prespecified patient-level train/validation/test experiment.
+training:
+  seed: 42
+  epochs: 50
+  batch_size: 8
+  num_workers: 4
+  amp_dtype: bfloat16
+  learning_rate: 0.0001
+  weight_decay: 0.001
+  gradient_clip_norm: 5.0
+  scheduler:
+    name: cosine
+    min_learning_rate: 0.000001
+validation:
+  protocol: train_val_test
+  fraction: 0.15
+  test_fraction: 0.15
+  stratification_bins: 5
+  seed: 42
+reporting:
+  bootstrap_samples: 2000
+  bootstrap_seed: 20261012

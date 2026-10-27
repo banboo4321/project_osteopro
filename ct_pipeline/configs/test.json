@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0",
+  "scope": "three_case_test",
+  "enabled": true,
+  "input_dir": "../测试数据",
+  "output_dir": "../测试输出",
+  "expected_cases": 3,
+  "series_overrides": {},
+  "selection": {"min_slices": 20, "max_slice_spacing_mm": 5.0, "coverage_tolerance_mm": 8.0, "allow_derived": false},
+  "segmentation": {"device": "cpu", "whole_task": "total", "body_task": "vertebrae_body", "fast": false, "fastest": false, "roi_subset": true, "threads": 14, "resample_threads": 1, "save_threads": 1, "force_split": false, "case_parallelism": 1},
+  "roi": {"spacing_xyz_mm": [1.0, 1.0, 1.0], "shape_dhw": [96, 128, 128], "orientation": "RAS", "image_fill_hu": -1000.0, "mask_fill": 0, "erosion_mm": 3.0},
+  "reader": {"window_hu": [-1000.0, 2000.0]},
+  "qc": {"min_body_volume_mm3": 1000.0, "max_body_volume_mm3": 100000.0, "minimum_largest_component_fraction": 0.98, "min_roi_retention": 0.995, "boundary_margin_mm": 2.0},
+  "confirmed_not_covered": {},
+  "coverage_confirmation_source": "",
+  "telemetry": false
+}

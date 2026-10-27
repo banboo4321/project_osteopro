@@ -1,0 +1,11 @@
+scientific_source: /root/autodl-tmp/bmd_project/research/experiment_005_v002
+primary_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_recovery_v001
+output: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_recovery_v001/research_notes/grad_ram_pre_norm_20261018_v002
+fold: 0
+seed: 42
+methods: [transformer, transformer_aux]
+training_complete_patient_quantiles: [0.1, 0.35, 0.65, 0.9]
+random_head_seed: 20261018
+cpu_threads: 4
+precision: CPU_FP32
+scope: exploratory qualitative analysis, inner-training patients only

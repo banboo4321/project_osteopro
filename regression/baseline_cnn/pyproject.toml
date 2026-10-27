@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bmd-regression"
+version = "0.1.0"
+description = "Reproducible plain 3D CNN baselines for chest CT to lumbar BMD regression"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+dependencies = [
+  "torch>=2.5,<2.6", "numpy>=1.26,<2", "pandas>=2.2,<2.3",
+  "scikit-learn>=1.5,<1.6", "openpyxl>=3.1,<4", "PyYAML>=6,<7",
+  "matplotlib>=3.9,<4", "tqdm>=4.66,<5"
+]
+
+[project.scripts]
+bmd-regression = "bmd_regression.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"

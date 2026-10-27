@@ -1,0 +1,51 @@
+experiment:
+  name: exp002_vertebral_sets
+  phase: prespecified_development_comparison
+  description: Three 50-epoch development runs; no holdout evaluation or publication claim.
+  seed: 42
+  variants: [mean, transformer, anatomical_subset]
+data:
+  preparation: /root/autodl-tmp/bmd_project/outputs/prepared/seed42_20261012_run002
+  manifest_sha256: 0563214ecd312f8d5a80fb98204d93cb52cb73e66a3fd64f5af8d043d321b053
+  splits_sha256: 4324bf532559be33fe142adc241fe6aaa0f4d311d468681cf5d46d76ae27f5a3
+  levels: [6, 7, 8, 9, 10, 11, 12]
+  patch_shape: [96, 128, 128]
+  minimum_levels: 3
+  normalization_epsilon: 0.000001
+  flip_probability: 0.5
+  target: report_L1_L4_overall_BMD
+  target_unit: g/cm2
+model:
+  channels: [16, 32, 64, 128]
+  stem_stride: [4, 2, 2]
+  dimension: 128
+  heads: 4
+  layers: 2
+  feedforward: 256
+  dropout: 0.1
+  normalization: group_norm
+  raw_intensity_statistics: true
+training:
+  epochs: 50
+  warmup_epochs: 10
+  patient_batch_size: 2
+  accumulation_steps: 4
+  workers: 2
+  warmup_learning_rate: 0.0001
+  encoder_learning_rate: 0.00003
+  fusion_learning_rate: 0.0003
+  minimum_learning_rate_ratio: 0.03
+  weight_decay: 0.001
+  gradient_clip_norm: 1.0
+  huber_delta: 1.0
+  subset_weight: 0.5
+  subset_minimum_levels: 3
+  amp_dtype: bfloat16
+  deterministic: true
+reporting:
+  bootstrap_resamples: 2000
+  missingness_masks_per_count: 10
+  analysis_seed: 20261016
+  minimum_free_disk_gb: 2.0
+output:
+  root: /root/autodl-tmp/bmd_project/outputs/experiment_002_vertebral_sets

@@ -1,0 +1,38 @@
+study:
+  name: subset_set_transfer_20261019_v001
+  output: /root/autodl-tmp/bmd_project/outputs/experiment_007/subset_set_transfer_20261019_v001
+  previous: /root/autodl-tmp/bmd_project/outputs/experiment_006/matched_radiomics_incremental_20261018_v001/phase2_corrected_v002
+  feature_table: /root/autodl-tmp/bmd_project/outputs/experiment_006/matched_radiomics_incremental_20261018_v001/extraction/patch_features.csv
+  old_config: /root/autodl-tmp/bmd_project/research/experiment_006_modelling_20261018_v002/configs/study.yaml
+  old_modelling_source: /root/autodl-tmp/bmd_project/research/experiment_006_modelling_20261018_v002/scripts
+  seeds: [42, 2026, 3407]
+  folds: [0, 1, 2, 3, 4]
+  n_patients: 330
+  n_images: 2103
+  historical_holdout_images_allowed: false
+models:
+  radiomics_families: [wide, set]
+  neural_families: [deep, fusion_set]
+  training_policies: [natural, subset]
+  planned_final_models: 80
+  ridge_alphas: [0.1, 1.0, 10.0, 100.0, 1000.0]
+  solver: lsqr
+  solver_tolerance: 0.000001
+  max_iterations: 10000
+  preprocessing_fit: natural_211_training_patients_only
+  selection: inner_53_balanced_natural_and_patient_mean_subset_mae
+  selection_natural_weight: 0.5
+  subset_training_natural_weight: 0.5
+  subset_seed: 20261019
+  subset_design: unique_full_random3_randomMiddle_randomNminus1_cranial3_caudal3
+  set_summary: [mean, population_std, least_squares_slope_on_actual_vertebral_level]
+  read_quality_fields_as_predictors: false
+  neural_encoder_training: false
+analysis:
+  primary_metric: mae
+  secondary_metrics: [rmse, r2, bias, calibration_intercept, calibration_slope]
+  evaluation_missingness: existing_212_complete_patients_25_masks
+  bootstrap_samples: 2000
+  bootstrap_seed: 20261019
+  descriptive_natural_mae_tolerance: 0.002
+  descriptive_k3_relative_reduction_target: 0.20

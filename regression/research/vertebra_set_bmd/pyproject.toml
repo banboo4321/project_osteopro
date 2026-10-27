@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vertebra-set-bmd"
+version = "0.1.0"
+description = "Patient-level lumbar BMD regression from incomplete thoracic vertebral sets"
+requires-python = ">=3.10,<3.13"
+dependencies = ["torch>=2.5,<2.6", "numpy>=1.26,<2", "pandas>=2.2,<2.3", "scikit-learn>=1.5,<1.6", "PyYAML>=6,<7", "matplotlib>=3.9,<4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

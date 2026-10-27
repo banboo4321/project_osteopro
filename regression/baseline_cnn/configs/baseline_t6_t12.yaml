@@ -1,0 +1,4 @@
+extends: base.yaml
+experiment:
+  name: baseline_v3_t6_t12
+  description: Version 3.4 reference with corrected data handling and evaluation.

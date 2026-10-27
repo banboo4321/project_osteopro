@@ -1,0 +1,20 @@
+extends: base.yaml
+experiment:
+  name: baseline_v2_t10_t12
+  description: Version 2.9 architecture; missing patches are zero-filled, never copied.
+data:
+  vertebrae: [T10, T11, T12]
+  minimum_vertebrae: 1
+  position_encoding: tenths
+model:
+  stem_stride: [3, 2, 2]
+  stage_channels: [32, 64, 128, 256]
+  stage_blocks: [2, 2, 2, 2]
+  stage_strides: [1, 2, 2, 2]
+training:
+  learning_rate: 0.0001
+  weight_decay: 0.05
+  scheduler:
+    name: plateau
+validation:
+  protocol: kfold

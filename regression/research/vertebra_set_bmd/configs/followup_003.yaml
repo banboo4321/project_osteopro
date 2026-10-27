@@ -1,0 +1,31 @@
+study:
+  name: exp003_ablation_and_seed_stability
+  group_name: followup_20261016_v001
+  reference_suite: /root/autodl-tmp/bmd_project/outputs/experiment_002_vertebral_sets/dev_seed42_20261016_v001
+  output_root: /root/autodl-tmp/bmd_project/outputs/experiment_003_ablation_stability
+  purpose: Separate the two proposed factors, then measure initialization variability.
+  cases:
+    - name: ablations_seed42
+      seed: 42
+      variants: [anatomical, subset]
+    - name: repetitions_seed2026
+      seed: 2026
+      variants: [mean, transformer, anatomical_subset]
+    - name: repetitions_seed3407
+      seed: 3407
+      variants: [mean, transformer, anatomical_subset]
+constraints:
+  new_model_fits: 8
+  epochs_per_fit: 50
+  preserve_original_engine: true
+  preserve_data_target_split_and_scalers: true
+  holdout_evaluation: false
+  automatic_hyperparameter_search: false
+  postprocess_each_completed_case: true
+  minimum_free_disk_gb: 2.0
+analysis:
+  primary_metric: mae
+  patient_bootstrap_resamples: 2000
+  bootstrap_seed: 20261016
+  seed_repeats_are_not_cross_validation: true
+  seed_averaging_is_not_prediction_ensembling: true

@@ -1,0 +1,13 @@
+# Install torch/torchvision first, ONLY from the official CPU wheel index.
+torch==2.6.0+cpu
+torchvision==0.21.0+cpu
+TotalSegmentator==2.18.0
+nnunetv2==2.6.2
+SimpleITK>=2.4,<3
+pydicom>=3,<4
+nibabel>=5.3,<6
+numpy>=1.26,<3
+scipy>=1.13,<2
+matplotlib>=3.8,<4
+psutil>=6,<8
+pytest>=8,<10

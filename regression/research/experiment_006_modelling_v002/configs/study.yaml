@@ -1,0 +1,39 @@
+study:
+  name: matched_radiomics_incremental_20261018_v001
+  previous_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_recovery_v001
+  original_group: /root/autodl-tmp/bmd_project/outputs/experiment_005/outer5_local_global_20261018_v002
+  original_source: /root/autodl-tmp/bmd_project/research/experiment_005_v002/src
+  output_root: /root/autodl-tmp/bmd_project/outputs/experiment_006
+  primary_metric: mae
+  secondary_metrics: [rmse, r2, bias, calibration_intercept, calibration_slope]
+  seeds: [42, 2026, 3407]
+  patients: 330
+  patches: 2103
+  read_historical_holdout_images: false
+extraction:
+  processes: 4
+  sitk_threads: 1
+  regions: [body_mask, whole_mask]
+  spacing_mm: [1.0, 1.0, 1.0]
+  internal_region: physical_3mm_erosion_proxy_not_validated_trabecular_bone
+  radiomics_yaml: configs/radiomics.yaml
+regression:
+  inner_cv_folds: 5
+  inner_cv_seed: 20261018
+  search_metric: neg_mean_absolute_error
+  jobs: 3
+  ridge_alphas: [0.001, 0.01, 0.1, 1.0, 10.0, 100.0, 1000.0]
+  lasso_alphas: [0.0001, 0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0]
+  lasso_max_iter: 30000
+  svr_C: [0.1, 1.0, 10.0, 100.0]
+  svr_epsilon: [0.01, 0.03, 0.05]
+  svr_gamma: [scale, 0.001, 0.01]
+  baseline_methods: [hu_ridge, body_lasso, whole_lasso, combined_lasso, combined_ridge, combined_svr]
+  frozen_feature_methods: [deep_ridge, fusion_ridge]
+  refit_on_inner_validation: false
+analysis:
+  bootstrap_samples: 2000
+  bootstrap_seed: 20261018
+  missingness: same_212_patients_and_registered_25_masks_from_experiment005
+  missingness_training: false
+  intervals: conditional_on_fitted_models_and_previously_explored_development_cohort

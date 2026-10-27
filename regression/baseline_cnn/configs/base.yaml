@@ -1,0 +1,66 @@
+# Shared data contract and implementation settings. Experiment overrides are separate.
+experiment:
+  name: baseline_v3_t6_t12
+  description: Plain residual CNN; one report-level lumbar BMD output.
+data:
+  root: ../data
+  image_sources:
+    - name: batch_2025
+      directory: 2025数据_处理结果
+    - name: batch_2026
+      directory: 26处理结果汇总
+  label_sources:
+    - name: labels_2025
+      file: bmd_2025汇总.xlsx
+    - name: labels_2026
+      file: bmd_2026汇总.xlsx
+  sheet_name: 腰椎骨密度
+  id_column: ID
+  target_column: "L1-L4 BMD\n(g/cm²)"
+  target_unit: g/cm²
+  conflict_columns:
+    - "L1-L4 BMD\n(g/cm²)"
+    - L1-L4 T
+    - 实际测量日期
+  vertebrae: [T6, T7, T8, T9, T10, T11, T12]
+  minimum_vertebrae: 3
+  patch_shape: [96, 128, 128]
+  normalization:
+    mode: per_patch_zscore
+    epsilon: 0.000001
+  position_encoding: fraction
+  training_flip_probability: 0.5
+model:
+  in_channels: 2
+  stem_channels: 32
+  stem_stride: [4, 2, 2]
+  stage_channels: [64, 128, 256]
+  stage_blocks: [2, 2, 2]
+  stage_strides: [2, 2, 2]
+  head_features: 64
+  dropout: 0.3
+training:
+  seed: 42
+  device: cuda
+  epochs: 50
+  batch_size: 2
+  num_workers: 2
+  amp: true
+  deterministic: true
+  learning_rate: 0.00001
+  weight_decay: 0.001
+  loss: huber
+  huber_delta: 1.0
+  gradient_clip_norm: null
+  scheduler:
+    name: cosine
+    min_learning_rate: 0.0000001
+    patience: 7
+    factor: 0.5
+validation:
+  protocol: holdout
+  fraction: 0.2
+  n_folds: 5
+  seed: 42
+output:
+  root: ../outputs

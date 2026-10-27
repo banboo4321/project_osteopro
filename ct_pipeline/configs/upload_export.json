@@ -1,0 +1,18 @@
+{
+  "version": "npy-upload-v1",
+  "source_pointer": "../测试输出/CURRENT_RUN.json",
+  "required_run_fingerprint": "8ecab02b3d6ebe075974b1cde04bae9baecc0e6a4206135745d534862ac8b7f0",
+  "required_case_count": 3,
+  "output_bundle": "../NPY交付_三例",
+  "upload_subdirectory": "云端上传_仅合格NPY",
+  "review_subdirectory": "本地待复核_请勿上传",
+  "upload_statuses": ["valid"],
+  "review_statuses": ["partial_truncation", "review_required"],
+  "shape_dhw": [96, 128, 128],
+  "spacing_xyz_mm": [1, 1, 1],
+  "dtype": "float32",
+  "filename_template": "{id}_{vertebra}_patch.npy",
+  "planning_case_count": 500,
+  "planning_vertebrae_per_case": 17,
+  "upload_limit_decimal_gb": 180
+}

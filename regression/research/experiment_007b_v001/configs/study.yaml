@@ -1,0 +1,29 @@
+study:
+  name: adapter_contrast_20261019_v001
+  source007: /root/autodl-tmp/bmd_project/research/experiment_007_v001
+  group007: /root/autodl-tmp/bmd_project/outputs/experiment_007/subset_set_transfer_20261019_v001
+  output: /root/autodl-tmp/bmd_project/outputs/experiment_007b/adapter_contrast_20261019_v001
+  seeds: [42, 2026, 3407]
+  folds: [0, 1, 2, 3, 4]
+  methods: [regression, consistency, adacon]
+  planned_runs: 45
+training:
+  epochs: 100
+  actual_patient_batch: 64
+  views_per_patient: 2
+  hidden: 64
+  projection: 32
+  learning_rate: 0.001
+  weight_decay: 0.01
+  consistency_weight: 0.1
+  adacon_weight: 0.01
+  adacon_scale: 10.0
+  huber_delta_standardized: 1.0
+  mlp_input_clip: 10.0
+  allow_epoch_zero_selection: true
+  selection: same007_balanced_inner_validation_mae
+  selection_interval: 1
+  cpu_threads: 1
+analysis:
+  bootstrap_samples: 2000
+  bootstrap_seed: 20261019

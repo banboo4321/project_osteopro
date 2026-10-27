@@ -1,0 +1,19 @@
+imageType:
+  Original: {}
+featureClass:
+  firstorder: []
+  shape: []
+  glcm: []
+  glrlm: []
+  glszm: []
+  gldm: []
+  ngtdm: []
+setting:
+  binWidth: 25
+  normalize: false
+  voxelArrayShift: 0
+  resampledPixelSpacing: null
+  minimumROIDimensions: 3
+  geometryTolerance: 0.000001
+  correctMask: false
+  additionalInfo: true
