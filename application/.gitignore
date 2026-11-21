@@ -1,0 +1,4 @@
+osteopro.db
+.secret_key
+best_model.pth
+__pycache__/

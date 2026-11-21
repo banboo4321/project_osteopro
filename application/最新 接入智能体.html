@@ -96,22 +96,14 @@
 <body>
 
     <div id="authOverlay" class="fixed inset-0 z-[100] bg-slate-100 flex items-center justify-center">
-        <div class="w-full max-w-lg p-10 bg-white rounded-lg shadow-sm border border-slate-200">
+        <div class="w-full max-w-md p-10 bg-white rounded-lg shadow-sm border border-slate-200">
             <h2 class="text-2xl font-bold text-slate-800 mb-2">数字化骨科工作站</h2>
-            <p class="text-slate-500 text-sm mb-8">请选择对应的登录接口进入系统</p>
-            <div class="space-y-6">
-                <div class="role-selector">
-                    <div onclick="setRole('public')" id="role-public" class="role-btn active" data-role="public">
-                        <i class="fa-solid fa-user mb-2 block text-xl"></i>
-                        <span class="text-sm font-bold">大众数据查询端</span>
-                    </div>
-                    <div onclick="setRole('doctor')" id="role-doctor" class="role-btn" data-role="doctor">
-                        <i class="fa-solid fa-user-doctor mb-2 block text-xl"></i>
-                        <span class="text-sm font-bold">临床医生工作站</span>
-                    </div>
-                </div>
-                <input type="text" id="regUsername" placeholder="请输入姓名或工号" class="w-full border border-slate-300 rounded-md p-3 outline-none focus:border-blue-800 transition-all">
-                <button onclick="performLogin()" class="w-full bg-blue-900 text-white font-bold py-4 rounded-md hover:bg-blue-800 transition-all">进入数字化系统</button>
+            <p class="text-slate-500 text-sm mb-8">请输入账号与密码登录系统</p>
+            <div class="space-y-4">
+                <input type="text" id="loginUsername" placeholder="用户名" class="w-full border border-slate-300 rounded-md p-3 outline-none focus:border-blue-800 transition-all">
+                <input type="password" id="loginPassword" placeholder="密码" class="w-full border border-slate-300 rounded-md p-3 outline-none focus:border-blue-800 transition-all">
+                <p id="loginError" class="text-red-600 text-sm font-bold hidden"></p>
+                <button onclick="performLogin()" class="w-full bg-blue-900 text-white font-bold py-4 rounded-md hover:bg-blue-800 transition-all">登录系统</button>
             </div>
         </div>
     </div>
@@ -141,13 +133,15 @@
             <div onclick="generateProfessionalReport()" class="nav-item font-bold text-blue-900"><i class="fa-solid fa-file-export w-6"></i> 结构化报告导出</div>
         </nav>
 
-        <div class="absolute bottom-6 w-full px-4">
+        <div class="absolute bottom-6 w-full px-4 space-y-2">
             <div class="p-3 bg-slate-50 border border-slate-200 rounded-md flex items-center gap-3">
                 <div class="w-10 h-10 bg-slate-300 rounded flex items-center justify-center font-bold text-white" id="avatarIcon">ID</div>
-                <div>
+                <div class="flex-1 min-w-0">
                     <p class="text-sm font-bold truncate text-slate-700" id="sideUser">--</p>
                     <p class="text-[10px] text-slate-500 font-bold uppercase" id="sideRole">--</p>
                 </div>
+                <button onclick="changePassword()" title="修改密码" class="w-8 h-8 rounded text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-key text-xs"></i></button>
+                <button onclick="logout()" title="退出登录" class="w-8 h-8 rounded text-slate-500 hover:bg-slate-200"><i class="fa-solid fa-right-from-bracket text-xs"></i></button>
             </div>
         </div>
     </aside>
@@ -165,8 +159,9 @@
 
                 <div class="viewport-container flex-col" id="viewport">
                     <div id="uploadPrompt" class="text-center z-20 px-6">
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6 text-left bg-white p-4 border border-slate-300 rounded-md">
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-left bg-white p-4 border border-slate-300 rounded-md">
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">患者姓名</label><input type="text" id="iptName" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
+                            <div><label class="text-[10px] text-slate-500 uppercase font-bold">病历号</label><input type="text" id="iptRecordNo" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">年龄</label><input type="number" id="iptAge" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">性别</label><select id="iptGender" class="w-full border rounded p-2 text-sm mt-1"><option value="男">男</option><option value="女">女</option></select></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">既往病史</label><select id="iptHistory" class="w-full border rounded p-2 text-sm mt-1"><option value="无">无</option><option value="有">有骨折史</option></select></div>
@@ -233,7 +228,7 @@
             </div>
         </main>
 
-        <main id="historyPage" class="page"><div class="max-w-5xl mx-auto"><h2 class="text-2xl font-bold mb-6">数字化档案</h2><div class="standard-card !p-0"><table class="w-full text-sm"><thead class="bg-slate-800 text-white"><tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score</th><th class="px-6 py-4">结论</th></tr></thead><tbody id="historyBody" class="divide-y"></tbody></table></div></div></main>
+        <main id="historyPage" class="page"><div class="max-w-5xl mx-auto"><h2 class="text-2xl font-bold mb-6" id="historyTitle">数字化档案</h2><div class="standard-card !p-0"><table class="w-full text-sm"><thead class="bg-slate-800 text-white" id="historyHead"></thead><tbody id="historyBody" class="divide-y"></tbody></table></div></div></main>
     </div>
 
     <div id="reportTemplate" style="padding: 40px; font-family: sans-serif; color: #000;">
@@ -261,25 +256,111 @@
     </div>
 
     <script>
-        let currentUser = { role: 'public', name: '--' };
+        let currentUser = { role: 'public', name: '--', username: '' };
         let currentResults = { bmd: 0, t_score: 0, z_score: 0 };
         let typingTimer = null; // 用于管理全局打字机定时器
+        const API = 'http://127.0.0.1:5000';
 
-        function setRole(role) {
-            document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
-            document.getElementById(`role-${role}`).classList.add('active');
+        function esc(s) {
+            return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
-        function performLogin() {
-            const roleBtn = document.querySelector('.role-btn.active');
-            currentUser.role = roleBtn.dataset.role;
-            currentUser.name = document.getElementById('regUsername').value || '匿名用户';
-            document.getElementById('nav-public').classList.toggle('hidden', currentUser.role !== 'public');
-            document.getElementById('nav-doctor').classList.toggle('hidden', currentUser.role !== 'doctor');
+        async function apiFetch(path, options = {}) {
+            const token = localStorage.getItem('token') || '';
+            const headers = Object.assign({}, options.headers || {});
+            if (token) headers['Authorization'] = 'Bearer ' + token;
+            const res = await fetch(`${API}${path}`, { ...options, headers });
+            if (res.status === 401) {
+                logout();
+                throw new Error('登录已过期，请重新登录');
+            }
+            return res;
+        }
+
+        function showLoginError(msg) {
+            const el = document.getElementById('loginError');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+        }
+
+        async function performLogin() {
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            if (!username || !password) {
+                showLoginError('请输入用户名和密码');
+                return;
+            }
+            try {
+                const res = await fetch(`${API}/api/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password }),
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    showLoginError(data.error || '登录失败');
+                    return;
+                }
+                localStorage.setItem('token', data.token);
+                currentUser = { role: data.role, name: data.name, username: data.username };
+                enterApp();
+            } catch (err) {
+                showLoginError('后端连接失败: ' + err);
+            }
+        }
+
+        function enterApp() {
+            const isDoctorSide = currentUser.role === 'doctor' || currentUser.role === 'admin';
+            document.getElementById('nav-public').classList.toggle('hidden', isDoctorSide);
+            document.getElementById('nav-doctor').classList.toggle('hidden', !isDoctorSide);
             document.getElementById('sideUser').innerText = currentUser.name;
-            document.getElementById('sideRole').innerText = currentUser.role === 'doctor' ? 'Professional' : 'Public';
+            document.getElementById('sideRole').innerText = currentUser.role === 'public' ? 'Public' : 'Professional';
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginPassword').value = '';
             document.getElementById('authOverlay').classList.add('hidden');
         }
+
+        function logout() {
+            localStorage.removeItem('token');
+            currentUser = { role: 'public', name: '--', username: '' };
+            document.getElementById('authOverlay').classList.remove('hidden');
+        }
+
+        async function changePassword() {
+            const oldPwd = prompt('请输入原密码：');
+            if (!oldPwd) return;
+            const newPwd = prompt('请输入新密码（至少 6 位）：');
+            if (!newPwd) return;
+            try {
+                const res = await apiFetch('/api/change-password', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ old_password: oldPwd, new_password: newPwd }),
+                });
+                const data = await res.json();
+                alert(data.success ? '密码修改成功，请重新登录' : ('修改失败: ' + data.error));
+                if (data.success) logout();
+            } catch (err) {
+                alert('后端连接失败: ' + err);
+            }
+        }
+
+        (async function restoreSession() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await apiFetch('/api/me');
+                const data = await res.json();
+                if (data.success) {
+                    currentUser = { role: data.role, name: data.name, username: data.username };
+                    enterApp();
+                } else {
+                    logout();
+                }
+            } catch (err) {
+                logout();
+            }
+        })();
 
         function switchPage(pageId) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -287,6 +368,9 @@
             // 如果切换离开AI页面，清除正在进行的打字机效果
             if(pageId !== 'aiDemoPage' && typingTimer) {
                 clearInterval(typingTimer);
+            }
+            if(pageId === 'historyPage') {
+                loadHistoryPage();
             }
         }
 
@@ -303,29 +387,40 @@
                 if (f.name.includes('T11')) formData.append('T11', f);
                 if (f.name.includes('T12')) formData.append('T12', f);
             });
+            formData.append('record_no', document.getElementById('iptRecordNo').value.trim());
+            formData.append('name', document.getElementById('iptName').value.trim());
+            formData.append('age', document.getElementById('iptAge').value);
+            formData.append('gender', document.getElementById('iptGender').value);
+            formData.append('history', document.getElementById('iptHistory').value);
+            formData.append('operator', currentUser.name);
 
             document.getElementById('uploadPrompt').classList.add('hidden');
             document.getElementById('scanLine').classList.remove('hidden');
 
             try {
-                const res = await fetch('http://127.0.0.1:5000/predict', { method: 'POST', body: formData });
+                const res = await apiFetch('/predict', { method: 'POST', body: formData });
                 const data = await res.json();
+                if (!data.success) {
+                    alert("分析失败: " + (data.error || '未知错误'));
+                    document.getElementById('uploadPrompt').classList.remove('hidden');
+                    return;
+                }
 
                 currentResults.bmd = data.bmd;
                 currentResults.t_score = data.t_score;
-                currentResults.z_score = (parseFloat(data.t_score) + 0.5).toFixed(1);
+                currentResults.z_score = data.z_score;
+                currentResults.conclusion = data.conclusion;
 
                 document.getElementById('resBMD').innerText = data.bmd;
                 document.getElementById('resT').innerText = data.t_score;
-                document.getElementById('resZ').innerText = currentResults.z_score;
-                
+                document.getElementById('resZ').innerText = data.z_score;
+
                 document.getElementById('viewport').style.display = 'none';
                 document.getElementById('dataDisplayPanel').style.display = 'flex';
-                document.getElementById('panelPatientName').innerText = "受检者：" + currentUser.name;
-                
-                addToHistory(data);
+                document.getElementById('panelPatientName').innerText = "受检者：" + (document.getElementById('iptName').value || '匿名患者');
             } catch (err) {
                 alert("后端连接失败: " + err);
+                document.getElementById('uploadPrompt').classList.remove('hidden');
             } finally {
                 document.getElementById('scanLine').classList.add('hidden');
             }
@@ -338,11 +433,57 @@
             document.getElementById('fileInput').value = '';
         }
 
-        function addToHistory(data) {
+        async function loadHistoryPage() {
+            const thead = document.getElementById('historyHead');
             const tbody = document.getElementById('historyBody');
-            const status = data.t_score <= -2.5 ? "骨质疏松" : "正常";
-            const row = `<tr><td class="px-6 py-4">${new Date().toLocaleDateString()}</td><td class="px-6 py-4">${currentUser.name}</td><td class="px-6 py-4">${data.t_score}</td><td class="px-6 py-4">${status}</td></tr>`;
-            tbody.innerHTML = row + tbody.innerHTML;
+            const title = document.getElementById('historyTitle');
+            try {
+                if (currentUser.role === 'doctor' || currentUser.role === 'admin') {
+                    title.innerText = '患者管理系统';
+                    thead.innerHTML = `<tr><th class="px-6 py-4">病历号</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">性别</th><th class="px-6 py-4">年龄</th><th class="px-6 py-4">骨折史</th><th class="px-6 py-4">检查次数</th><th class="px-6 py-4">建档时间</th><th class="px-6 py-4">操作</th></tr>`;
+                    const res = await apiFetch('/api/patients');
+                    const patients = await res.json();
+                    tbody.innerHTML = patients.map(p => `<tr>
+                        <td class="px-6 py-4">${esc(p.record_no) || '--'}</td>
+                        <td class="px-6 py-4 font-bold">${esc(p.name)}</td>
+                        <td class="px-6 py-4">${esc(p.gender) || '--'}</td>
+                        <td class="px-6 py-4">${p.age ?? '--'}</td>
+                        <td class="px-6 py-4">${esc(p.fracture_history) || '无'}</td>
+                        <td class="px-6 py-4">${p.exam_count}</td>
+                        <td class="px-6 py-4">${esc(p.created_at)}</td>
+                        <td class="px-6 py-4"><button onclick="deletePatient(${p.id})" class="text-red-600 hover:underline font-bold">删除</button></td>
+                    </tr>`).join('') || '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">暂无患者档案</td></tr>';
+                } else {
+                    title.innerText = '数字化档案';
+                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score</th><th class="px-6 py-4">BMD</th><th class="px-6 py-4">结论</th></tr>`;
+                    const res = await apiFetch('/api/history');
+                    const rows = await res.json();
+                    tbody.innerHTML = rows.map(r => `<tr>
+                        <td class="px-6 py-4">${esc(r.exam_date)}</td>
+                        <td class="px-6 py-4 font-bold">${esc(r.name)}</td>
+                        <td class="px-6 py-4">${r.t_score}</td>
+                        <td class="px-6 py-4">${r.bmd}</td>
+                        <td class="px-6 py-4">${esc(r.conclusion)}</td>
+                    </tr>`).join('') || '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">暂无检查记录</td></tr>';
+                }
+            } catch (err) {
+                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">后端连接失败，无法加载档案</td></tr>';
+            }
+        }
+
+        async function deletePatient(id) {
+            if (!confirm('确认删除该患者及其全部检查记录？此操作不可恢复。')) return;
+            try {
+                const res = await apiFetch(`/api/patients/${id}`, { method: 'DELETE' });
+                const data = await res.json();
+                if (!data.success) {
+                    alert('删除失败: ' + (data.error || '未知错误'));
+                    return;
+                }
+                loadHistoryPage();
+            } catch (err) {
+                alert('后端连接失败: ' + err);
+            }
         }
 
         // 保留原 showAIDemo 避免第三方或后续未知的代码引用导致报错
@@ -422,8 +563,12 @@
             document.getElementById('rptT').innerText = currentResults.t_score;
             document.getElementById('rptSignDate').innerText = new Date().toLocaleDateString();
             
-            const status = currentResults.t_score <= -2.5 ? "提示骨质疏松状态，建议结合 clinical 干预。" : "骨量基本正常，建议定期随访。";
-            document.getElementById('rptConclusion').innerText = status;
+            const conclusionMap = {
+                '骨质疏松': "提示骨质疏松状态，建议结合临床进一步评估与干预。",
+                '骨量减少': "提示骨量减少，建议定期随访并加强钙质与维生素D补充。",
+                '正常': "骨量基本正常，建议定期随访。"
+            };
+            document.getElementById('rptConclusion').innerText = conclusionMap[currentResults.conclusion] || conclusionMap['正常'];
 
             const element = document.getElementById('reportTemplate');
             element.style.display = 'block'; 
