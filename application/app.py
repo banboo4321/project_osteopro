@@ -1,23 +1,24 @@
 from datetime import datetime
 from functools import wraps
 
-from flask import Flask, request, jsonify
-from flask_cors import CORS
-import torch
-import numpy as np
-import io
 import os
-from model_arch import BoneResNet3D_Stronger
+from pathlib import Path
+import re
+
+from flask import Flask, g, jsonify, request, send_file
+from werkzeug.exceptions import RequestEntityTooLarge
+from chat_api import chat_bp
+from prediction_service import MODEL_PATH, ModelNotReady, predict_bmd
 from database import (
     Patient, Examination, Result, User, SessionLocal, init_db,
-    classify_t_score, seed_admin_if_empty,
+    seed_admin_if_empty,
 )
 from sqlalchemy import func
 from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from werkzeug.security import generate_password_hash, check_password_hash
 
-app = Flask(__name__)
-CORS(app)
+app = Flask(__name__, static_folder=None)
+app.config['MAX_CONTENT_LENGTH'] = 256 * 1024 * 1024
 init_db()
 
 # ==========================================
@@ -50,7 +51,7 @@ def issue_token(user):
 
 def get_current_user():
     header = request.headers.get('Authorization') or ''
-    token = header.removeprefix('Bearer ').strip()
+    token = header[7:].strip() if header.startswith('Bearer ') else ''
     if not token:
         return None
     try:
@@ -80,54 +81,57 @@ def auth_required(roles=None):
         return wrapper
     return decorator
 
-# ==========================================
-# --- 1. 模型初始化 ---
-# ==========================================
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-model = BoneResNet3D_Stronger()
-
-MODEL_PATH = 'best_model.pth'
-if os.path.exists(MODEL_PATH):
-    model.load_state_dict(torch.load(MODEL_PATH, map_location=device))
-    model.to(device)
-    model.eval()
-    print(f"✅ 模型加载成功！运行设备: {device}")
-else:
-    print(f"❌ 警告：未找到 {MODEL_PATH}，请确保权重文件在当前目录下。")
+@chat_bp.before_request
+@auth_required()
+def require_chat_user(user):
+    g.chat_audience = 'public' if user.role == 'public' else 'doctor'
+    request.max_content_length = 128 * 1024
 
 
-# ==========================================
-# --- 2. 预处理函数 (确保缩进正确) ---
-# ==========================================
-def preprocess_files(file_contents):
-    final_imgs = []
-    pos_encodings = []
-
-    for i, content in enumerate(file_contents):
-        # 加载 .npy
-        img = np.load(io.BytesIO(content))
-        img = img.astype(np.float32)
-
-        # Z-Score 归一化
-        img = (img - img.mean()) / (img.std() + 1e-6)
-        final_imgs.append(img)
-
-        # 位置编码 (0.1, 0.2, 0.3)
-        pos_val = (i + 1) * 0.1
-        pos_enc = np.full_like(img, pos_val)
-        pos_encodings.append(pos_enc)
-
-    # 堆叠
-    img_stack = np.concatenate(final_imgs, axis=0)
-    pos_stack = np.concatenate(pos_encodings, axis=0)
-    combined = np.stack([img_stack, pos_stack], axis=0)
-
-    return torch.tensor(combined, dtype=torch.float32).unsqueeze(0).to(device)
+app.register_blueprint(chat_bp)
 
 
-# ==========================================
-# --- 3. 路由接口 ---
-# ==========================================
+@app.errorhandler(413)
+def too_large(_error):
+    return jsonify(success=False, error='请求过大：聊天上限 128 KB，影像上传上限 256 MB。'), 413
+
+
+@app.get('/')
+def index():
+    return send_file(Path(BASE_DIR) / 'index.html')
+
+
+@app.get('/api/status')
+@auth_required()
+def status(user):
+    return jsonify(
+        chat_key_configured=bool(os.environ.get('DEEPSEEK_API_KEY', '').strip()),
+        image_weights_present=MODEL_PATH.is_file(),
+    )
+
+
+def select_uploaded_files():
+    files = request.files.getlist('files')
+    # 兼容原 HTML 的 T10/T11/T12 字段；整合后的网页统一使用 files。
+    if not files:
+        files = [request.files.get(name) for name in ('T10', 'T11', 'T12')]
+        files = [file for file in files if file is not None]
+    if len(files) != 3:
+        raise ValueError('请上传 T10、T11、T12 各一个 .npy 文件，共 3 个。')
+    ordered = {}
+    for file in files:
+        name = file.filename or ''
+        if not name.lower().endswith('.npy'):
+            raise ValueError('影像接口只接受预处理后的 .npy 文件，不能直接上传 DICOM。')
+        matches = re.findall(r'T(10|11|12)(?!\d)', name, re.I)
+        if len(matches) != 1 or matches[0] in ordered:
+            raise ValueError('文件名必须分别包含唯一的 T10、T11、T12，且不能重复。')
+        ordered[matches[0]] = file
+    if set(ordered) != {'10', '11', '12'}:
+        raise ValueError('缺少 T10、T11 或 T12 文件。')
+    return [ordered[key] for key in ('10', '11', '12')]
+
+
 @app.route('/api/login', methods=['POST'])
 def api_login():
     data = request.get_json(silent=True) or {}
@@ -251,28 +255,10 @@ def api_delete_user(user, user_id):
 def predict(user):
     session = SessionLocal()
     try:
-        files = sorted(
-            [f for f_list in request.files.listvalues() for f in f_list],
-            key=lambda f: f.filename or '',
-        )
-        if len(files) != 3:
-            return jsonify({
-                "success": False,
-                "error": "请同时上传3个.npy文件（文件名需包含 T10/T11/T12）",
-            }), 400
-
-        contents = [f.read() for f in files]
-
-        # 推理
-        input_tensor = preprocess_files(contents)
-        with torch.no_grad():
-            output = model(input_tensor)
-            bmd_val = float(output.item())
-
-        # 计算分数 (逻辑同前)
-        t_score = (bmd_val - 120) / 15
-        z_score = t_score + 0.5
-        conclusion = classify_t_score(t_score)
+        files = select_uploaded_files()
+        bmd_val = predict_bmd([file.read() for file in files])
+        t_score = round((bmd_val - 120) / 15, 2)
+        conclusion = '模型结果待评估（T值为估算）'
 
         # 持久化：患者 / 检查 / 结果
         record_no = (request.form.get('record_no') or '').strip()
@@ -281,7 +267,7 @@ def predict(user):
         age_raw = (request.form.get('age') or '').strip()
         age = int(age_raw) if age_raw.isdigit() else None
         fracture_history = (request.form.get('history') or '').strip() or '无'
-        operator = (request.form.get('operator') or '').strip() or user.display_name or user.username
+        operator = user.username
 
         if record_no:
             patient = session.query(Patient).filter_by(record_no=record_no).first()
@@ -308,8 +294,8 @@ def predict(user):
         result = Result(
             examination_id=examination.id,
             bmd=round(bmd_val, 2),
-            t_score=round(t_score, 2),
-            z_score=round(z_score, 2),
+            t_score=t_score,
+            z_score=None,
             conclusion=conclusion,
         )
         session.add(result)
@@ -318,8 +304,9 @@ def predict(user):
         return jsonify({
             "success": True,
             "bmd": round(bmd_val, 2),
-            "t_score": round(t_score, 2),
-            "z_score": round(z_score, 2),
+            "t_score": t_score,
+            "t_score_is_estimate": True,
+            "z_score": None,
             "conclusion": conclusion,
             "examination_id": examination.id,
             "patient_id": patient.id,
@@ -327,10 +314,15 @@ def predict(user):
     except ValueError as e:
         session.rollback()
         return jsonify({"success": False, "error": str(e)}), 400
-    except Exception as e:
+    except RequestEntityTooLarge:
+        raise
+    except ModelNotReady as e:
         session.rollback()
-        print(f"❌ 推理错误: {str(e)}")
-        return jsonify({"success": False, "error": str(e)}), 500
+        return jsonify(success=False, error=str(e)), 503
+    except Exception:
+        session.rollback()
+        app.logger.exception('Prediction or archive write failed')
+        return jsonify(success=False, error='分析失败，请检查模型、影像和数据库。'), 500
     finally:
         session.close()
 
@@ -422,5 +414,4 @@ def api_delete_patient(user, patient_id):
 # --- 4. 启动 (核心缩进点) ---
 # ==========================================
 if __name__ == '__main__':
-    # 确保这一行相对于 if 有一个 Tab 或 4个空格的缩进
-    app.run(host='0.0.0.0', port=5000, debug=False)
+    app.run(host='127.0.0.1', port=5000, debug=False)

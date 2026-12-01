@@ -1,0 +1,3 @@
+-r requirements.txt
+numpy==2.0.2
+# PyTorch 另按说明安装，与原项目保持 2.8.0；CPU/GPU 安装源由运行环境决定。

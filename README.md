@@ -7,11 +7,13 @@
 ```text
 project01/
 ├── application/              # OsteoPro Web 应用后端（Flask）+ 前端页面
-│   ├── app.py                # Flask 推理服务（/predict 接口）
+│   ├── app.py                # Flask 网页、登录、档案与推理服务
+│   ├── chat_api.py           # DeepSeek 多轮对话
+│   ├── database.py           # SQLite 用户、患者、检查与结果
 │   ├── model_arch.py         # 3D ResNet 回归模型（BoneResNet3D_Stronger）
-│   ├── 最新 接入智能体.html    # OsteoPro v8.5 前端工作站页面
+│   ├── index.html            # OsteoPro 前端工作站页面
 │   ├── requirements.txt
-│   └── run.bat               # Windows 一键启动脚本（Anaconda osteo 环境）
+│   └── run.bat               # Windows 启动脚本
 ├── ct_pipeline/              # CT DICOM 预处理流水线（纯 CPU）
 │   ├── src/ctpipeline/       # convert / segment / roi / qc 四阶段
 │   ├── configs/              # test.json、full.template.json
@@ -106,10 +108,10 @@ python -u -B scripts/run_experiment.py --config configs/experiment_001.yaml \
 
 ### 4. application — OsteoPro 应用
 
-Flask 推理服务 + 前端工作站页面：
+Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek 聊天。
 
-- **后端**：`app.py` 加载 `best_model.pth`（3D ResNet 回归模型，`model_arch.py`），提供 `POST /predict` 接口。上传 3 个椎体 `.npy` 块，返回 BMD、T 值、Z 值。
-- **数据库**：`database.py`（SQLAlchemy + SQLite，`osteopro.db` 自动创建于 application 目录）。三张表：`patients`（患者档案）、`examinations`（检查记录，含 3 个椎体文件名）、`results`（BMD / T / Z / 结论）。病历号相同自动归并到同一患者；删除患者级联删除其检查与结果。
+- **后端**：`POST /predict` 接收 T10–T12 三个预处理后的 `.npy` 块，加载 `best_model.pth`。返回 BMD 和演示估算 T 值，无可靠 Z 值时返回空值。缺少权重时仍可登录和聊天。
+- **数据库**：`database.py` 使用 SQLAlchemy 和 SQLite，自动创建 `osteopro.db`。四张表为 `users`、`patients`、`examinations`、`results`。相同病历号可归并到同一患者。删除患者时同时删除相关检查和结果。
   - `POST /predict`：推理并自动落库（患者、检查、结果）
   - `GET /api/history`：历史检查列表（含患者与最新结果）
   - `GET /api/patients`：患者列表（含检查次数）
@@ -117,18 +119,10 @@ Flask 推理服务 + 前端工作站页面：
 - **登录认证**：`users` 表 + werkzeug 密码哈希 + itsdangerous 签名 token（7 天有效，改密后旧 token 立即失效）。首次运行自动创建管理员 `admin`，随机密码打印在控制台，请登录后修改。角色分 `admin` / `doctor` / `public` 三级：大众用户只能看自己操作产生的记录。
   - `POST /api/login`、`GET /api/me`、`POST /api/change-password`
   - `GET/POST /api/users`、`DELETE /api/users/<id>`（仅 admin，用于账号管理）
-  - 除登录外所有接口需 `Authorization: Bearer <token>`
-- **前端**：`最新 接入智能体.html`（OsteoPro v8.5 骨科影像数字化工作站），通过 CDN 引入 Tailwind CSS 等静态资源，支持结果导出 PDF。登录表单校验账号密码，token 存 localStorage，刷新自动恢复会话，侧栏支持修改密码与退出。上传面板含姓名/病历号/年龄/性别/骨折史，医生端「患者管理系统」与大众端「历史档案」均从后端数据库读取。
+  - 聊天、影像和档案接口使用 `Authorization: Bearer <token>`。
+- **前端**：打开本地 Flask 页面即可登录、上传模型输入、查看档案并导出 PDF。六个 AI 菜单调用 `/api/chat`，DeepSeek API Key 由后端读取。
 
-```bash
-cd application
-pip install -r requirements.txt      # CPU 版 PyTorch + Flask
-
-# 确保 best_model.pth 与 app.py 同目录
-run.bat                              # Windows 一键启动（使用 Anaconda osteo 环境）
-# 或直接：
-python app.py                        # 监听 0.0.0.0:5000
-```
+本地启动、API Key 配置和可选的 PyTorch 安装步骤见 [应用说明](application/README.md)。
 
 ## 环境要求
 

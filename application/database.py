@@ -59,7 +59,7 @@ class Result(Base):
     examination_id = Column(Integer, ForeignKey('examinations.id'), nullable=False)
     bmd = Column(Float, nullable=False)
     t_score = Column(Float, nullable=False)
-    z_score = Column(Float, nullable=False)
+    z_score = Column(Float, nullable=True)
     conclusion = Column(String(50), default='')
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -82,7 +82,20 @@ SessionLocal = sessionmaker(bind=engine)
 
 
 def init_db():
-    Base.metadata.create_all(engine)
+    # A write transaction serializes startup and rolls back the table rebuild on failure.
+    with engine.begin() as connection:
+        connection.exec_driver_sql('BEGIN IMMEDIATE')
+        Base.metadata.create_all(connection)
+        columns = connection.exec_driver_sql('PRAGMA table_info(results)').mappings().all()
+        if any(column['name'] == 'z_score' and column['notnull'] for column in columns):
+            connection.exec_driver_sql('ALTER TABLE results RENAME TO results_before_nullable_z')
+            Result.__table__.create(connection)
+            column_names = ', '.join(Result.__table__.columns.keys())
+            connection.exec_driver_sql(
+                f'INSERT INTO results ({column_names}) '
+                f'SELECT {column_names} FROM results_before_nullable_z'
+            )
+            connection.exec_driver_sql('DROP TABLE results_before_nullable_z')
 
 
 def seed_admin_if_empty():
