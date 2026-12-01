@@ -87,10 +87,24 @@
         .role-btn.active[data-role="public"] { border-color: #64748b; background: #f8fafc; }
         .role-btn.active[data-role="doctor"] { border-color: var(--primary-blue); background: #eff6ff; }
 
-        .typing-cursor { display: inline-block; width: 2px; height: 1.1em; background: var(--primary-blue); margin-left: 2px; animation: blink 0.8s infinite; }
-        @keyframes blink { 50% { opacity: 0; } }
-
         #reportTemplate { display: none; }
+        .ai-chat-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid #e2e8f0; color:#1e3a8a; font-weight:700; }
+        .ai-clear-button { font-size:13px; color:#64748b; border:1px solid #cbd5e1; border-radius:6px; padding:6px 10px; }
+        .ai-help { font-size:12px; color:#64748b; margin:8px 0; line-height:1.6; }
+        .ai-context-label { display:flex; align-items:center; gap:8px; font-size:13px; margin-top:14px; }
+        .ai-message-list { height:360px; overflow-y:auto; border:1px solid #e2e8f0; background:#f8fafc; border-radius:8px; padding:16px; margin-top:16px; }
+        .ai-message { width:90%; padding:12px 16px; border:1px solid #e2e8f0; border-radius:10px; margin:0 0 14px; background:white; }
+        .ai-message-user { margin-left:auto; background:#eff6ff; border-color:#bfdbfe; }
+        .ai-message-label { display:block; font-size:12px; color:#1e40af; margin-bottom:6px; }
+        .ai-message-content { white-space:pre-wrap; overflow-wrap:anywhere; line-height:1.8; font-size:14px; }
+        .ai-welcome { color:#64748b; font-size:14px; padding:24px 8px; line-height:1.8; }
+        .ai-error { color:#b91c1c; font-size:13px; margin:10px 0; white-space:pre-wrap; }
+        .ai-input-label { display:block; font-size:13px; margin-bottom:8px; font-weight:600; }
+        .ai-chat-input { display:block; width:100%; border:1px solid #cbd5e1; border-radius:8px; padding:12px; resize:vertical; font-size:14px; background:white; }
+        .ai-chat-input:focus { outline:2px solid #93c5fd; }
+        .ai-chat-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:8px; }
+        .ai-send-button { background:#1e40af; color:white; border-radius:6px; padding:10px 26px; flex-shrink:0; }
+        .ai-send-button:disabled { opacity:.6; cursor:wait; }
     </style>
 </head>
 <body>
@@ -192,18 +206,18 @@
                         </div>
                         <div class="standard-card border-l-4 border-l-slate-400">
                             <p class="text-[10px] text-slate-500 uppercase font-bold">解析置信度</p>
-                            <p class="text-lg font-bold mt-1 text-slate-800">98.5%</p>
+                            <p class="text-lg font-bold mt-1 text-slate-800">未提供</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-slate-400">
                             <p class="text-[10px] text-slate-500 uppercase font-bold">切片完整性</p>
-                            <p class="text-lg font-bold mt-1 text-slate-800">正常</p>
+                            <p class="text-lg font-bold mt-1 text-slate-800">未评估</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
                             <p class="text-[10px] text-blue-900 uppercase font-bold">骨密度 BMD</p>
                             <p id="resBMD" class="text-2xl font-bold mt-1">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">T-Score</p>
+                            <p class="text-[10px] text-blue-900 uppercase font-bold">T-Score（演示估算）</p>
                             <p id="resT" class="text-2xl font-bold mt-1">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
@@ -219,11 +233,25 @@
 
         <main id="aiDemoPage" class="page">
             <div class="max-w-4xl mx-auto">
-                <div class="standard-card min-h-[500px] bg-white border-slate-200 p-8 rounded-lg shadow-sm">
-                    <div class="mb-4 border-b border-slate-100 pb-2 text-blue-900 font-bold flex gap-2 items-center">
-                        <i class="fa-solid fa-robot"></i> <span id="aiDemoTitle">AI 智能解读中...</span>
+                <div class="standard-card bg-white border-slate-200 p-8 rounded-lg shadow-sm">
+                    <div class="ai-chat-heading">
+                        <div><i class="fa-solid fa-robot"></i> <span id="aiDemoTitle">DeepSeek 问答</span></div>
+                        <button class="ai-clear-button" type="button" onclick="clearAIConversation()">清空对话</button>
                     </div>
-                    <div id="aiDemoText" class="text-base leading-relaxed text-slate-700 whitespace-pre-wrap font-normal tracking-wide"></div>
+                    <p class="ai-help">骨健康问答与辅助解读，回答供参考，不能替代医生诊断。此聊天接口不读取 CT 图像。</p>
+                    <label class="ai-context-label"><input id="includeAIResults" type="checkbox" disabled>
+                        附带本次模型数值（含估算T值，将发送至 DeepSeek）</label>
+                    <p id="aiContextStatus" class="ai-help">暂无模型分析结果，也可以直接提问。</p>
+                    <div id="aiDemoText" class="ai-message-list" role="log" aria-label="聊天记录" aria-live="polite"></div>
+                    <div id="aiChatError" class="ai-error" role="alert"></div>
+                    <form id="aiChatForm">
+                        <label class="ai-input-label" for="aiChatInput">向 DeepSeek 提问</label>
+                        <textarea id="aiChatInput" class="ai-chat-input" rows="3" maxlength="4000" placeholder="例如：骨密度和 T 值分别代表什么？"></textarea>
+                        <div class="ai-chat-footer">
+                            <div><p class="ai-help">Enter 发送，Shift + Enter 换行</p><p id="aiConversationStatus" class="ai-help"></p></div>
+                            <button id="aiSendButton" class="ai-send-button" type="submit">发送</button>
+                        </div>
+                    </form>
                 </div>
             </div>
         </main>
@@ -232,7 +260,7 @@
     </div>
 
     <div id="reportTemplate" style="padding: 40px; font-family: sans-serif; color: #000;">
-        <h1 style="text-align: center; font-size: 24px; border-bottom: 2px solid #000; padding-bottom: 10px;">数字化骨科影像诊断报告</h1>
+        <h1 style="text-align: center; font-size: 24px; border-bottom: 2px solid #000; padding-bottom: 10px;">数字化骨科模型分析参考报告</h1>
         <div style="display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; line-height: 2;">
             <div><strong>姓名：</strong><span id="rptName">--</span></div>
             <div><strong>性别：</strong><span id="rptGender">--</span></div>
@@ -242,24 +270,23 @@
         <hr style="margin: 20px 0;">
         <h3>影像表现：</h3>
         <p id="rptDescription" style="text-indent: 2em; line-height: 1.6;">
-            胸腰椎（T10-T12）序列数字化扫描显示：椎体排列正常，骨皮质连续。经数字化骨密度解析引擎分析，目标区域骨盐分布特征如下：
-            平均骨密度（BMD）为 <span id="rptBMD">--</span> mg/cm³。T-Score评分为 <span id="rptT">--</span>。
+            模型基于上传的 T10–T12 数组生成以下数值。
+            平均骨密度（BMD）为 <span id="rptBMD">--</span>（单位以匹配的模型说明为准）。演示估算 T 值为 <span id="rptT">--</span>。
         </p>
         <h3>诊断结论：</h3>
         <p id="rptConclusion" style="font-weight: bold; text-indent: 2em; color: #d32f2f;">
             --
         </p>
         <div style="margin-top: 50px; text-align: right;">
-            <p>数字化分析医师：OsteoPro AI 系统</p>
+            <p>模型分析工具：OsteoPro AI 系统</p>
             <p>审核日期：<span id="rptSignDate">--</span></p>
         </div>
     </div>
 
     <script>
         let currentUser = { role: 'public', name: '--', username: '' };
-        let currentResults = { bmd: 0, t_score: 0, z_score: 0 };
-        let typingTimer = null; // 用于管理全局打字机定时器
-        const API = 'http://127.0.0.1:5000';
+        let currentResults = { bmd: null, t_score: null, z_score: null };
+        let sessionGeneration = 0;
 
         function esc(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -269,7 +296,9 @@
             const token = localStorage.getItem('token') || '';
             const headers = Object.assign({}, options.headers || {});
             if (token) headers['Authorization'] = 'Bearer ' + token;
-            const res = await fetch(`${API}${path}`, { ...options, headers });
+            const generation = sessionGeneration;
+            const res = await fetch(path, { ...options, headers });
+            if (generation !== sessionGeneration) throw new DOMException("会话已变更", "AbortError");
             if (res.status === 401) {
                 logout();
                 throw new Error('登录已过期，请重新登录');
@@ -291,7 +320,7 @@
                 return;
             }
             try {
-                const res = await fetch(`${API}/api/login`, {
+                const res = await fetch('/api/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, password }),
@@ -321,6 +350,15 @@
         }
 
         function logout() {
+            sessionGeneration++;
+            resetScanner();
+            document.getElementById('historyBody').replaceChildren();
+            for (const id of ['iptRecordNo', 'iptName', 'iptAge']) document.getElementById(id).value = '';
+            for (const id of ['iptGender', 'iptHistory']) document.getElementById(id).selectedIndex = 0;
+            document.getElementById('panelPatientName').innerText = '受检者：--';
+            switchPage('uploadPage');
+            updateNavActive(document.querySelector('#nav-public [data-page="uploadPage"]'));
+            document.querySelector('#nav-doctor [data-page="uploadPage"]').classList.add('active');
             localStorage.removeItem('token');
             currentUser = { role: 'public', name: '--', username: '' };
             document.getElementById('authOverlay').classList.remove('hidden');
@@ -345,30 +383,10 @@
             }
         }
 
-        (async function restoreSession() {
-            const token = localStorage.getItem('token');
-            if (!token) return;
-            try {
-                const res = await apiFetch('/api/me');
-                const data = await res.json();
-                if (data.success) {
-                    currentUser = { role: data.role, name: data.name, username: data.username };
-                    enterApp();
-                } else {
-                    logout();
-                }
-            } catch (err) {
-                logout();
-            }
-        })();
-
         function switchPage(pageId) {
             document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
             document.getElementById(pageId).classList.add('active');
-            // 如果切换离开AI页面，清除正在进行的打字机效果
-            if(pageId !== 'aiDemoPage' && typingTimer) {
-                clearInterval(typingTimer);
-            }
+            if (pageId !== 'aiDemoPage') cancelChatRequest();
             if(pageId === 'historyPage') {
                 loadHistoryPage();
             }
@@ -379,61 +397,84 @@
             if(element) element.classList.add('active');
         }
 
+        let analysisGeneration = 0;
+        let analysisController = null;
+
         async function handleFile(e) {
             const files = Array.from(e.target.files);
-            const formData = new FormData();
-            files.forEach(f => {
-                if (f.name.includes('T10')) formData.append('T10', f);
-                if (f.name.includes('T11')) formData.append('T11', f);
-                if (f.name.includes('T12')) formData.append('T12', f);
-            });
-            formData.append('record_no', document.getElementById('iptRecordNo').value.trim());
-            formData.append('name', document.getElementById('iptName').value.trim());
-            formData.append('age', document.getElementById('iptAge').value);
-            formData.append('gender', document.getElementById('iptGender').value);
-            formData.append('history', document.getElementById('iptHistory').value);
-            formData.append('operator', currentUser.name);
-
-            document.getElementById('uploadPrompt').classList.add('hidden');
-            document.getElementById('scanLine').classList.remove('hidden');
-
-            try {
-                const res = await apiFetch('/predict', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (!data.success) {
-                    alert("分析失败: " + (data.error || '未知错误'));
-                    document.getElementById('uploadPrompt').classList.remove('hidden');
+            if (!files.length) return;
+            resetScanner();
+            const groups = new Map();
+            for (const file of files) {
+                if (!file.name.toLowerCase().endsWith('.npy')) continue;
+                const matches = [...file.name.matchAll(/T(10|11|12)(?!\d)/gi)];
+                if (!matches.length) continue;
+                if (matches.length !== 1 || groups.has(matches[0][1])) {
+                    alert('请确保目录中 T10、T11、T12 各只有一个 .npy 文件。');
                     return;
                 }
-
+                groups.set(matches[0][1], file);
+            }
+            if (groups.size !== 3) {
+                alert('请选择包含 T10、T11、T12 各一个 .npy 文件的目录。此接口不直接处理 DICOM。');
+                return;
+            }
+            const formData = new FormData();
+            for (const key of ['10', '11', '12']) formData.append('files', groups.get(key));
+            for (const [field, id] of Object.entries({
+                record_no: 'iptRecordNo', name: 'iptName', age: 'iptAge',
+                gender: 'iptGender', history: 'iptHistory'
+            })) formData.append(field, document.getElementById(id).value.trim());
+            const generation = ++analysisGeneration;
+            const controller = new AbortController();
+            analysisController = controller;
+            document.getElementById('uploadPrompt').classList.add('hidden');
+            document.getElementById('scanLine').classList.remove('hidden');
+            try {
+                const res = await apiFetch('/predict', { method: 'POST', body: formData, signal: controller.signal });
+                const data = await res.json();
+                if (generation !== analysisGeneration) return;
+                if (!res.ok || !data.success) throw new Error(data.error || '影像分析失败。');
+                if (typeof data.bmd !== 'number' || !Number.isFinite(data.bmd)) throw new Error('后端未返回有效的 BMD 数值。');
                 currentResults.bmd = data.bmd;
-                currentResults.t_score = data.t_score;
-                currentResults.z_score = data.z_score;
-                currentResults.conclusion = data.conclusion;
-
+                currentResults.t_score = data.t_score ?? null;
+                currentResults.z_score = data.z_score ?? null;
+                setAIResults(data);
                 document.getElementById('resBMD').innerText = data.bmd;
-                document.getElementById('resT').innerText = data.t_score;
-                document.getElementById('resZ').innerText = data.z_score;
-
+                document.getElementById('resT').innerText = data.t_score ?? '--';
+                document.getElementById('resZ').innerText = data.z_score ?? '--';
                 document.getElementById('viewport').style.display = 'none';
                 document.getElementById('dataDisplayPanel').style.display = 'flex';
-                document.getElementById('panelPatientName').innerText = "受检者：" + (document.getElementById('iptName').value || '匿名患者');
-            } catch (err) {
-                alert("后端连接失败: " + err);
-                document.getElementById('uploadPrompt').classList.remove('hidden');
+                document.getElementById('panelPatientName').innerText = '受检者：' + (formData.get('name') || '匿名患者');
+            } catch (error) {
+                if (generation === analysisGeneration && error.name !== 'AbortError') {
+                    document.getElementById('uploadPrompt').classList.remove('hidden');
+                    alert('影像分析未完成：' + error.message);
+                }
             } finally {
-                document.getElementById('scanLine').classList.add('hidden');
+                if (generation === analysisGeneration) {
+                    analysisController = null;
+                    document.getElementById('scanLine').classList.add('hidden');
+                }
             }
         }
 
         function resetScanner() {
+            analysisGeneration++;
+            if (analysisController) analysisController.abort();
+            analysisController = null;
+            currentResults = { bmd: null, t_score: null, z_score: null };
+            resetAIContext();
             document.getElementById('dataDisplayPanel').style.display = 'none';
             document.getElementById('viewport').style.display = 'flex';
             document.getElementById('uploadPrompt').classList.remove('hidden');
+            document.getElementById('scanLine').classList.add('hidden');
             document.getElementById('fileInput').value = '';
+            for (const id of ['resBMD', 'resT', 'resZ']) document.getElementById(id).innerText = '--';
         }
 
         async function loadHistoryPage() {
+            const generation = sessionGeneration;
             const thead = document.getElementById('historyHead');
             const tbody = document.getElementById('historyBody');
             const title = document.getElementById('historyTitle');
@@ -443,6 +484,7 @@
                     thead.innerHTML = `<tr><th class="px-6 py-4">病历号</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">性别</th><th class="px-6 py-4">年龄</th><th class="px-6 py-4">骨折史</th><th class="px-6 py-4">检查次数</th><th class="px-6 py-4">建档时间</th><th class="px-6 py-4">操作</th></tr>`;
                     const res = await apiFetch('/api/patients');
                     const patients = await res.json();
+                    if (generation !== sessionGeneration) return;
                     tbody.innerHTML = patients.map(p => `<tr>
                         <td class="px-6 py-4">${esc(p.record_no) || '--'}</td>
                         <td class="px-6 py-4 font-bold">${esc(p.name)}</td>
@@ -455,9 +497,10 @@
                     </tr>`).join('') || '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">暂无患者档案</td></tr>';
                 } else {
                     title.innerText = '数字化档案';
-                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score</th><th class="px-6 py-4">BMD</th><th class="px-6 py-4">结论</th></tr>`;
+                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score（估算）</th><th class="px-6 py-4">BMD</th><th class="px-6 py-4">结论</th></tr>`;
                     const res = await apiFetch('/api/history');
                     const rows = await res.json();
+                    if (generation !== sessionGeneration) return;
                     tbody.innerHTML = rows.map(r => `<tr>
                         <td class="px-6 py-4">${esc(r.exam_date)}</td>
                         <td class="px-6 py-4 font-bold">${esc(r.name)}</td>
@@ -467,7 +510,9 @@
                     </tr>`).join('') || '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">暂无检查记录</td></tr>';
                 }
             } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">后端连接失败，无法加载档案</td></tr>';
+                if (generation === sessionGeneration && err.name !== 'AbortError' && localStorage.getItem('token')) {
+                    tbody.innerHTML = '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">后端连接失败，无法加载档案</td></tr>';
+                }
             }
         }
 
@@ -486,71 +531,225 @@
             }
         }
 
-        // 保留原 showAIDemo 避免第三方或后续未知的代码引用导致报错
-        function showAIDemo(mode) {}
+        // 聊天请求发往自己的后端。浏览器内不保存 DeepSeek API Key。
+        const CHAT_ENDPOINT = '/api/chat';
+        const AI_MODES = {
+            public_interpretation: 'AI 通俗化解读', medical_guide: '就医引导',
+            knowledge_base: '知识科普', life_advice: '生活建议',
+            prof_analysis: 'AI 专业解析', diag_advice: 'AI 诊断建议'
+        };
+        const aiConversations = new Map();
+        let activeAIMode = 'public_interpretation';
+        let latestAIResults = null;
+        let pendingChat = null;
+        let chatRequestId = 0;
 
-        // 新增：处理新加入的 6 个 AI 模块的逐字输出效果
-        function showNewAIMode(mode, element) {
-            switchPage('aiDemoPage');
-            updateNavActive(element);
-
-            const output = document.getElementById('aiDemoText');
-            const title = document.getElementById('aiDemoTitle');
-            
-            if (typingTimer) clearInterval(typingTimer);
-            output.innerHTML = "";
-            
-            let titleText = "";
-            let text = "";
-
-            const bmdVal = currentResults.bmd || '--';
-            const tScoreVal = currentResults.t_score || '--';
-            const zScoreVal = currentResults.z_score || '--';
-
-            // 约500字的高质量文本库，结合当前动态获取的骨密度数值
-            switch(mode) {
-                case 'prof_analysis':
-                    titleText = "AI 专业解析 (临床决策辅助)";
-                    text = `【骨密度定量分析与微结构异质性深度报告】\n\n本次三维QCT定量骨密度扫描图像经本工作站骨骼AI解析引擎分析，靶区精准定位至胸腰椎段（T10-T12）。测得定量骨密度（BMD）平均值为 ${bmdVal} mg/cm³，对比同龄及峰值数据库，其 T-Score 分别映射为 ${tScoreVal}，Z-Score 分别映射为 ${zScoreVal}。\n\n从形态学角度及灰度密度矩阵分析来看，受检者T11、T12椎体松质骨骨盐呈现不均匀流失，小梁骨空间骨积分明显下降。AI算法通过有限元力学模拟（Finite Element Analysis）显示，该区域局部应力承载极限较正常基准值降低了约24%，这代表骨骼的抗微创及抗外力压缩能力下降明显。皮质骨部分目前连续性尚可，未发现宏观骨皮质断裂或微小隐匿性骨折形态。综合来看，松质骨骨矿物质密度呈进行性流失。AI系统提示，此项数据的改变与临床骨微结构退化高度吻合。若该数值持续走低，将会增加椎体压缩性骨折的绝对风险。建议临床医师结合患者既往是否有脆性骨折、吸烟史、长期糖皮质激素应用史等进行次级病因筛查。系统通过大数据关联分析，建议对其进行更密集的骨质转换标志物（如CTX、P1NP）追踪。`;
-                    break;
-                case 'diag_advice':
-                    titleText = "AI 诊断建议 (临床药理与干预方案推荐)";
-                    text = `【临床标准化诊断路径与个体化治疗路径建议】\n\n基于受检者当前测得的 T-Score 为 ${tScoreVal} 的数据基准，依照世界卫生组织（WHO）及中华医学会骨质疏松和骨矿盐疾病分会最新版临床指南，该数据已跨入相应的骨量分级范畴。若 T-Score 评估结果 ≦ -2.5，AI自动锁定并生成“骨质疏松症”临床第一预警级别；若介于 -1.0 至 -2.5 之间，则归类为“骨量减少”阶段。\n\n【干预路径推荐】\n1. 基础方案：若无临床禁忌，推荐维持基础骨健康补充方案。元素钙日摄入量需达到 800-1000mg，伴随活性维生素D3（如阿法骨化醇 0.25-0.5μg/d 或骨化三醇），以纠正肠道钙吸收障碍并配合患者当前的 ${bmdVal} mg/cm³ 骨盐现状。\n2. 药物干预：当确诊骨松或骨量减少伴有高风险时，AI推荐临床考虑启动一线抗骨吸收药物治疗。首选口服双膦酸盐类（如阿仑膦酸钠 70mg/周，需嘱患者清晨空腹足量水送服，并保持上身正立30分钟以上），或考量特立帕肽等促骨形成类药物。若既往有严重胃肠道反应，可选选择性雌激素受体调节剂（SERMs）或唑来膦酸注射液。请临床密切监测肾功能、血钙及颌骨状态，以保障用药安全。`;
-                    break;
-                case 'public_interpretation':
-                    titleText = "AI 通俗化解读 (大众健康助手)";
-                    text = `【给您的骨骼健康体检通俗大白话解读】\n\n您好！我们用最简单易懂的话，给您讲讲这次骨骼体检的结果。在刚才的AI精密检查中，我们主要看了您胸口到腰部交界处的几节脊椎骨。报告里有几个特别关键的数字：第一个叫做骨密度（BMD），算出来是 ${bmdVal}；第二个叫做 T值（T-Score），它是拿您的骨头跟最健康的年轻人去比赛得出的分数，您的分数目前是 ${tScoreVal}。\n\n如果这个T值分数在 0 到 -1 之间，说明您的骨头很棒，像水泥浇筑的墙一样结实。如果分数掉到了 -1 到 -2.5 之间，说明骨头里的“骨盐”和“钙质”开始悄悄离家出走了，就像墙壁的石灰有些脱落，叫做骨量减少。而一旦分数低于 -2.5，就代表已经形成了骨质疏松，说明骨头内部已经变得像“疏松的藕断”或者“干枯的丝瓜络”一样，里面有很多小空洞。虽然从外表看不出来，但这时候骨头会变脆，稍微一滑倒或者搬个重物，骨头就有可能吃不消。所以，这个数字就像是一个“天气预报”，正在提醒您要赶快修补骨头城墙了。`;
-                    break;
-                case 'medical_guide':
-                    titleText = "就医引导 (导诊与科室推荐流程)";
-                    text = `【骨健康专科规范化就医指南】\n\n为了让您能够得到最精准、最及时的诊断和保护，针对您当前测得的 T值 ${tScoreVal} 及骨密度数值，AI为您量身定制了以下具体的就医引导方案，请按步骤参考：\n\n【推荐就诊科室】\n您在去医院挂号时，建议首选选择【骨质疏松科】。如果当地医院没有设立专门的骨松科，您可以选择挂【骨科】、【内分泌科】或者【老年病科】。这几个科室的医生在处理骨质流失、骨痛以及开具专业促骨生长或补钙药物方面都非常有经验。\n\n【建议面诊时向医生说明的情况】\n1. 明确告诉医生您的体检数据：骨密度值为 ${bmdVal}，T值为 ${tScoreVal}。\n2. 告知医生您平时有没有经常性腰酸背痛，尤其是翻身、长时间站立或者疲劳时疼痛会不会加重。\n3. 如果以前在不小心跌倒时发生过手腕、大腿根或者腰部的骨折，一定要主动告诉医生，这是极其重要的诊断依据。\n4. 记得带上您平时正在服用的所有药品清单，方便医生避开药物冲突，为您开出最安全的药方。`;
-                    break;
-                case 'knowledge_base':
-                    titleText = "知识科普 (骨骼健康大讲堂)";
-                    text = `【关于骨质疏松的硬核科学冷知识】\n\n大家都觉得骨头就像一块石头，长成了就不会变。其实这是一个极大的误区！科学研究发现，我们的骨骼是一个活生生的“动态银行”，每天都有新员工（成骨细胞）在盖新骨头，也有老员工（破骨细胞）在拆旧骨头。在30岁左右，我们体内的骨骼银行会达到财富的最高峰，也就是“峰值骨量”。\n\n过了30岁以后，尤其是女性在绝经期之后，由于身体里保护骨骼的激素骤然减少，拆房子的速度会远远大于盖房子的速度，大笔的钙质开始从银行被“提走”，骨头就会慢慢变空。这就是为什么骨质疏松总偏爱中老年人的原因。更危险的是，骨质疏松在医学上被称为“寂静的杀手”。因为在骨头变空的过程中，它通常是不痛不痒的，很多人根本不知道自己骨质流失了。直到有一天，可能只是弯腰捡个东西、抱一下孙子，或者在浴室轻轻滑了一下，就突然发生了骨折。通过早期的数字化检测（比如您今天做的 T-Score 评分为 ${tScoreVal} 的筛查），在骨折发生前揪出隐患，是目前医学界公认最明智的健康管理方式。`;
-                    break;
-                case 'life_advice':
-                    titleText = "生活建议 (骨骼保卫战行动方案)";
-                    text = `【全方位日常护骨生活改良处方】\n\n针对您当前的骨骼现状（骨密度 ${bmdVal}，T值 ${tScoreVal}），单纯靠吃药是不够的，必须在生活习惯上进行全面升级。AI为您开出以下生活调理处方，请逐一落实：\n\n【饮食调理：让钙质进账】\n1. 每天坚持喝300ml纯牛奶或高钙酸奶。牛奶是天然钙质的最好来源。\n2. 多吃绿色蔬菜（如西兰花、油菜）和豆制品（如卤水豆腐、豆腐干），它们含有丰富的钙和维生素K，能帮骨骼锁住钙。\n\n【阳光处方：免费的维生素D】\n钙进入身体后，需要维生素D当“向导”才能被骨头吸收。建议每天把胳膊或腿露出来，在阳光下晒15-20分钟。注意不要隔着玻璃晒，也不要涂太厚的防晒霜。\n\n【运动处方：给骨骼加压】\n骨头是一门“用进废退”的器官，你越刺激它，它越结实。在身体允许的情况下，建议每周进行3-4次抗阻或负重运动，比如快走、慢跑、太极拳或者举轻哑铃。运动可以刺激骨细胞活跃。\n\n【居家安全：绝对防摔】\n对于骨量低的人来说，防摔就是保命！请把家里的卫生间铺上防滑垫，清理掉客厅地上散落的电线和杂物，过道夜间要留一盏小夜灯。防止跌倒发生脆性骨折，是您目前生活起居的重中之重！`;
-                    break;
+        function getAIConversation(mode = activeAIMode) {
+            if (!aiConversations.has(mode)) {
+                aiConversations.set(mode, { messages: [], draft: '', error: '' });
             }
-
-            title.innerText = titleText;
-
-            // 逐字输出动效实现
-            let i = 0;
-            typingTimer = setInterval(() => {
-                output.innerHTML = text.substring(0, i) + '<span class="typing-cursor"></span>';
-                i++;
-                if (i > text.length) {
-                    clearInterval(typingTimer);
-                    output.innerHTML = text; // 输出完成后移除光标
-                }
-            }, 12); // 调整输出速度（约每秒80字）
+            return aiConversations.get(mode);
         }
 
+        function cancelChatRequest() {
+            if (!pendingChat) return;
+            getAIConversation(pendingChat.mode).draft = pendingChat.question;
+            pendingChat.controller.abort();
+            pendingChat = null;
+            chatRequestId++;
+        }
+
+        function resetAIContext() {
+            cancelChatRequest();
+            latestAIResults = null;
+            aiConversations.clear();
+            const checkbox = document.getElementById('includeAIResults');
+            checkbox.checked = false;
+            checkbox.disabled = true;
+            document.getElementById('aiContextStatus').textContent = '暂无模型分析结果，也可以直接提问。';
+            renderAIConversation();
+        }
+
+        function setAIResults(data) {
+            resetAIContext();
+            const results = {};
+            for (const key of ['bmd', 't_score']) {
+                const value = data[key];
+                if (value !== null && value !== undefined && value !== '' &&
+                    (typeof value === 'number' || typeof value === 'string') &&
+                    Number.isFinite(Number(value)) && Math.abs(Number(value)) <= 100000) {
+                    results[key] = Number(value);
+                }
+            }
+            // 仅使用预测接口真实返回的字段，不把页面估算的 Z-Score 发送给模型。
+            if (Object.keys(results).length) {
+                latestAIResults = results;
+                document.getElementById('includeAIResults').disabled = false;
+                document.getElementById('aiContextStatus').textContent =
+                    '已收到分析数值；T值是演示估算；勾选后才会发送给 DeepSeek。更换数据会清空对话。';
+            }
+        }
+
+        function showAIDemo(mode) { showNewAIMode(mode); }
+
+        function showNewAIMode(mode, element) {
+            if (!Object.prototype.hasOwnProperty.call(AI_MODES, mode)) return;
+            if (mode !== activeAIMode) cancelChatRequest();
+            activeAIMode = mode;
+            switchPage('aiDemoPage');
+            updateNavActive(element);
+            document.getElementById('aiDemoTitle').textContent = AI_MODES[mode] + ' · DeepSeek';
+            renderAIConversation();
+        }
+
+        function appendAIMessage(role, content) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'ai-message ai-message-' + role;
+            const label = document.createElement('strong');
+            label.className = 'ai-message-label';
+            label.textContent = role === 'user' ? '你' : 'DeepSeek';
+            const text = document.createElement('div');
+            text.className = 'ai-message-content';
+            text.textContent = content; // 用户与模型的文本都不作为 HTML 执行。
+            wrapper.append(label, text);
+            document.getElementById('aiDemoText').appendChild(wrapper);
+        }
+
+        function renderAIConversation() {
+            const state = getAIConversation();
+            const output = document.getElementById('aiDemoText');
+            output.replaceChildren();
+            const busy = pendingChat && pendingChat.mode === activeAIMode;
+            if (!state.messages.length && !busy) {
+                const welcome = document.createElement('p');
+                welcome.className = 'ai-welcome';
+                welcome.textContent = '可以直接输入问题并继续追问。当前模块：' + AI_MODES[activeAIMode] + '。';
+                output.appendChild(welcome);
+            }
+            for (const message of state.messages) appendAIMessage(message.role, message.content);
+            if (busy) {
+                appendAIMessage('user', pendingChat.question);
+                appendAIMessage('assistant', '正在等待 DeepSeek 回答…');
+            }
+            const input = document.getElementById('aiChatInput');
+            input.value = state.draft;
+            input.disabled = !!busy;
+            document.getElementById('aiSendButton').disabled = !!busy;
+            document.getElementById('aiSendButton').textContent = busy ? '等待回答…' : '发送';
+            document.getElementById('aiChatError').textContent = state.error;
+            document.getElementById('aiConversationStatus').textContent = busy ? '正在请求' : '本页保存最近 10 轮对话；刷新后清空';
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function trimAIHistory(state) {
+            while (state.messages.length > 20 ||
+                   state.messages.reduce((sum, message) => sum + message.content.length, 0) > 20000) {
+                state.messages.splice(0, 2); // 按完整问答轮次移除，确保第一条仍是 user。
+            }
+        }
+
+        async function sendAIMessage(event) {
+            if (event) event.preventDefault();
+            if (pendingChat) return;
+            const state = getAIConversation();
+            const input = document.getElementById('aiChatInput');
+            const question = input.value.trim();
+            if (!question) return;
+            if (question.length > 4000) {
+                state.error = '每次提问最多 4000 字符。';
+                renderAIConversation();
+                return;
+            }
+            if (location.protocol === 'file:') {
+                state.error = '请先运行 app.py，再通过 http://127.0.0.1:5001 打开网页。';
+                state.draft = question;
+                renderAIConversation();
+                return;
+            }
+            const controller = new AbortController();
+            const requestId = ++chatRequestId;
+            const mode = activeAIMode;
+            state.error = '';
+            state.draft = '';
+            pendingChat = { mode, question, controller };
+            let timedOut = false;
+            const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 105000);
+            const includeResults = document.getElementById('includeAIResults').checked;
+            renderAIConversation();
+            try {
+                const response = await apiFetch(CHAT_ENDPOINT, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    signal: controller.signal,
+                    body: JSON.stringify({
+                        mode,
+                        messages: [...state.messages, { role: 'user', content: question }],
+                        context: includeResults ? latestAIResults : null
+                    })
+                });
+                let data;
+                try { data = await response.json(); }
+                catch { throw new Error('后端没有返回 JSON，请确认 /api/chat 接口地址。'); }
+                if (!response.ok) throw new Error(data.error || '聊天请求失败（' + response.status + '）。');
+                if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('后端返回的回答为空。');
+                if (requestId !== chatRequestId) return;
+                state.messages.push({ role: 'user', content: question }, { role: 'assistant', content: data.reply });
+                trimAIHistory(state);
+            } catch (error) {
+                if (requestId !== chatRequestId) return;
+                state.draft = question;
+                state.error = timedOut ? '等待回答超时，可稍后重试。' :
+                    (error.name === 'TypeError' ? '无法连接聊天后端，请确认服务已启动。' : error.message);
+            } finally {
+                clearTimeout(timer);
+                if (requestId === chatRequestId) {
+                    pendingChat = null;
+                    renderAIConversation();
+                }
+            }
+        }
+
+        function clearAIConversation() {
+            cancelChatRequest();
+            aiConversations.delete(activeAIMode);
+            renderAIConversation();
+        }
+
+        document.getElementById('aiChatForm').addEventListener('submit', sendAIMessage);
+        document.getElementById('aiChatInput').addEventListener('input', (event) => {
+            getAIConversation().draft = event.target.value;
+        });
+        document.getElementById('aiChatInput').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+                event.preventDefault();
+                sendAIMessage();
+            }
+        });
+        document.getElementById('includeAIResults').addEventListener('change', () => {
+            cancelChatRequest();
+            aiConversations.clear();
+            renderAIConversation();
+        });
+
+
+        (async function restoreSession() {
+            const token = localStorage.getItem('token');
+            if (!token) return;
+            try {
+                const res = await apiFetch('/api/me');
+                const data = await res.json();
+                if (data.success) {
+                    currentUser = { role: data.role, name: data.name, username: data.username };
+                    enterApp();
+                } else {
+                    logout();
+                }
+            } catch (err) {
+                logout();
+            }
+        })();
+
         function generateProfessionalReport() {
-            if(!currentResults.bmd) {
+            if (currentResults.bmd === null) {
                 alert("请先上传影像并完成数字化分析");
                 return;
             }
@@ -563,19 +762,15 @@
             document.getElementById('rptT').innerText = currentResults.t_score;
             document.getElementById('rptSignDate').innerText = new Date().toLocaleDateString();
             
-            const conclusionMap = {
-                '骨质疏松': "提示骨质疏松状态，建议结合临床进一步评估与干预。",
-                '骨量减少': "提示骨量减少，建议定期随访并加强钙质与维生素D补充。",
-                '正常': "骨量基本正常，建议定期随访。"
-            };
-            document.getElementById('rptConclusion').innerText = conclusionMap[currentResults.conclusion] || conclusionMap['正常'];
+            const status = "本报告仅展示模型预测。T值采用固定公式 (BMD-120)/15 估算，未经临床校准，不能直接用作诊断依据。请由医生结合正式检查评估。";
+            document.getElementById('rptConclusion').innerText = status;
 
             const element = document.getElementById('reportTemplate');
             element.style.display = 'block'; 
             
             const opt = {
                 margin: 10,
-                filename: `骨科诊断报告_${currentUser.name}.pdf`,
+                filename: `骨科模型分析参考报告_${currentUser.name}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
@@ -587,23 +782,6 @@
         }
     </script>
 
-<script src="https://lf-cdn.coze.cn/obj/unpkg/flow-platform/chat-app-sdk/1.2.0-beta.19/libs/cn/index.js"></script>
-<script>
-  new CozeWebSDK.WebChatClient({
-    config: {
-      bot_id: '7643276198348505114',
-    },
-    componentProps: {
-      title: 'Coze',
-    },
-    auth: {
-      type: 'token',
-      token: '',
-      onRefreshToken: function () {
-        return ''
-      }
-    }
-});
-</script>
+
     </body>
 </html>
