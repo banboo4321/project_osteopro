@@ -10,6 +10,11 @@ project01/
 │   ├── app.py                # Flask 网页、登录、档案与推理服务
 │   ├── chat_api.py           # DeepSeek 多轮对话
 │   ├── database.py           # SQLite 用户、患者、检查与结果
+│   ├── dicom_service.py      # DICOM 接收、后台队列和处理环境衔接
+│   ├── dicom_routes.py       # CT 任务、序列选择、重试与预览接口
+│   ├── record_service.py     # 患者字段校验与统一预测归档
+│   ├── dicom.js              # CT 上传、进度、处理记录与预览
+│   ├── pipeline.example.json # CT 本机环境配置示例
 │   ├── model_arch.py         # 3D ResNet 回归模型（BoneResNet3D_Stronger）
 │   ├── index.html            # OsteoPro 前端工作站页面
 │   ├── requirements.txt
@@ -17,6 +22,7 @@ project01/
 ├── ct_pipeline/              # CT DICOM 预处理流水线（纯 CPU）
 │   ├── src/ctpipeline/       # convert / segment / roi / qc 四阶段
 │   ├── configs/              # test.json、full.template.json
+│   ├── web_worker.py         # 网页单病例处理与 NPY 导出
 │   ├── scripts/              # 批处理、审核、交付脚本
 │   └── tests/
 ├── classification/           # 骨质疏松分类实验（迁移学习）
@@ -32,7 +38,7 @@ project01/
 
 ### 1. ct_pipeline — CT 预处理流水线
 
-将 DICOM 序列转换为 NIfTI，用 TotalSegmentator / nnU-Net 分割椎体，按统一几何（96×128×128，1mm 各向同性，RAS 方向）导出 ROI 的 `.npy` 块，并生成质控报告。**纯 CPU 运行，不接触临床标签、不训练模型。**
+将 DICOM 序列转换为 NIfTI，用 TotalSegmentator / nnU-Net 分割椎体，按统一几何（96×128×128，1mm 各向同性，RAS 方向）导出包含 HU 和掩膜的 ROI NPZ，并生成质控报告。网页适配器进一步导出回归所需的三个 HU `.npy` 块。**纯 CPU 运行，不接触临床标签、不训练模型。** 环境与网页衔接见 [CT 流水线说明](ct_pipeline/README.md)。
 
 依赖（`requirements.in`）：torch 2.6.0+cpu、TotalSegmentator 2.18、nnunetv2 2.6.2、SimpleITK、pydicom、nibabel 等。
 
@@ -110,9 +116,12 @@ python -u -B scripts/run_experiment.py --config configs/experiment_001.yaml \
 
 Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek 聊天。
 
-- **后端**：`POST /predict` 接收 T10–T12 三个预处理后的 `.npy` 块，加载 `best_model.pth`。返回 BMD 和演示估算 T 值，无可靠 Z 值时返回空值。缺少权重时仍可登录和聊天。
+- **CT 自动处理**：导入单患者 DICOM 文件夹或 ZIP，后台完成序列识别、转换、椎体分割、T10–T12 提取、自动质控和 BMD 预测。支持多序列选择、阶段进度、处理记录、失败重试及四张质控预览；通过质控后自动归档。处理环境通过本机 `pipeline.local.json` 配置，可复用既有环境和权重。
+- **回归后端**：加载 `best_model.pth` 返回 BMD（g/cm²）。原 `POST /predict` 接收 T10–T12 三个 `.npy` 块的入口继续保留。T 值由已有 DXA 报告选填，未录入时留空；Z 值留空。缺少回归权重时仍可登录和聊天。
 - **数据库**：`database.py` 使用 SQLAlchemy 和 SQLite，自动创建 `osteopro.db`。四张表为 `users`、`patients`、`examinations`、`results`。相同病历号可归并到同一患者。删除患者时同时删除相关检查和结果。
-  - `POST /predict`：推理并自动落库（患者、检查、结果）
+  - `POST /api/dicom/tasks`：提交 CT；`GET /api/dicom/tasks/<id>` 查看进度和结果
+  - `POST /api/dicom/tasks/<id>/retry`：失败重试或指定候选序列
+  - `POST /predict`：NPY 推理并自动落库（患者、检查、结果）
   - `GET /api/history`：历史检查列表（含患者与最新结果）
   - `GET /api/patients`：患者列表（含检查次数）
   - `DELETE /api/patients/<id>`：删除患者及全部记录

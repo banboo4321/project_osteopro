@@ -9,6 +9,9 @@ from flask import Flask, g, jsonify, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 from chat_api import chat_bp
 from prediction_service import MODEL_PATH, ModelNotReady, predict_bmd
+from record_service import patient_fields, archive_prediction
+from dicom_service import DicomJobs, pipeline_status
+from dicom_routes import register_dicom_routes
 from database import (
     Patient, Examination, Result, User, SessionLocal, init_db,
     seed_admin_if_empty,
@@ -18,14 +21,15 @@ from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
 from werkzeug.security import generate_password_hash, check_password_hash
 
 app = Flask(__name__, static_folder=None)
-app.config['MAX_CONTENT_LENGTH'] = 256 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = 2 * 1024 ** 3 + 64 * 1024 ** 2
+app.config['MAX_FORM_PARTS'] = 20005
 init_db()
 
 # ==========================================
 # --- 0. 认证 ---
 # ==========================================
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SECRET_PATH = os.path.join(BASE_DIR, '.secret_key')
+SECRET_PATH = os.environ.get('OSTEOPRO_SECRET_PATH') or os.path.join(BASE_DIR, '.secret_key')
 TOKEN_MAX_AGE = 7 * 24 * 3600  # 7 天
 
 
@@ -89,16 +93,29 @@ def require_chat_user(user):
 
 
 app.register_blueprint(chat_bp)
+dicom_jobs = DicomJobs(predict_bmd, archive_prediction)
+register_dicom_routes(app, auth_required, dicom_jobs)
+
+
+@app.before_request
+def upload_limits():
+    if request.path == '/predict':
+        request.max_content_length = 256 * 1024 * 1024
 
 
 @app.errorhandler(413)
 def too_large(_error):
-    return jsonify(success=False, error='请求过大：聊天上限 128 KB，影像上传上限 256 MB。'), 413
+    return jsonify(success=False, error='请求过大：聊天上限 128 KB，NPY 上限 256 MB，DICOM 上限 2 GB。'), 413
 
 
 @app.get('/')
 def index():
     return send_file(Path(BASE_DIR) / 'index.html')
+
+
+@app.get('/dicom.js')
+def dicom_script():
+    return send_file(Path(BASE_DIR) / 'dicom.js', mimetype='application/javascript')
 
 
 @app.get('/api/status')
@@ -107,6 +124,7 @@ def status(user):
     return jsonify(
         chat_key_configured=bool(os.environ.get('DEEPSEEK_API_KEY', '').strip()),
         image_weights_present=MODEL_PATH.is_file(),
+        dicom_pipeline=pipeline_status(),
     )
 
 
@@ -253,78 +271,20 @@ def api_delete_user(user, user_id):
 @app.route('/predict', methods=['POST'])
 @auth_required()
 def predict(user):
-    session = SessionLocal()
     try:
+        fields = patient_fields(request.form)
         files = select_uploaded_files()
         bmd_val = predict_bmd([file.read() for file in files])
-        t_score = round((bmd_val - 120) / 15, 2)
-        conclusion = '模型结果待评估（T值为估算）'
-
-        # 持久化：患者 / 检查 / 结果
-        record_no = (request.form.get('record_no') or '').strip()
-        name = (request.form.get('name') or '').strip() or '匿名患者'
-        gender = (request.form.get('gender') or '').strip()
-        age_raw = (request.form.get('age') or '').strip()
-        age = int(age_raw) if age_raw.isdigit() else None
-        fracture_history = (request.form.get('history') or '').strip() or '无'
-        operator = user.username
-
-        if record_no:
-            patient = session.query(Patient).filter_by(record_no=record_no).first()
-        else:
-            patient = None
-        if patient is None:
-            patient = Patient(
-                name=name, gender=gender, age=age,
-                record_no=record_no, fracture_history=fracture_history,
-            )
-            session.add(patient)
-            session.flush()
-
-        examination = Examination(
-            patient_id=patient.id,
-            t10_file=files[0].filename or '',
-            t11_file=files[1].filename or '',
-            t12_file=files[2].filename or '',
-            operator=operator,
-        )
-        session.add(examination)
-        session.flush()
-
-        result = Result(
-            examination_id=examination.id,
-            bmd=round(bmd_val, 2),
-            t_score=t_score,
-            z_score=None,
-            conclusion=conclusion,
-        )
-        session.add(result)
-        session.commit()
-
-        return jsonify({
-            "success": True,
-            "bmd": round(bmd_val, 2),
-            "t_score": t_score,
-            "t_score_is_estimate": True,
-            "z_score": None,
-            "conclusion": conclusion,
-            "examination_id": examination.id,
-            "patient_id": patient.id,
-        })
-    except ValueError as e:
-        session.rollback()
-        return jsonify({"success": False, "error": str(e)}), 400
+        return jsonify(archive_prediction(bmd_val, [f.filename or '' for f in files], user.username, fields))
+    except ValueError as exc:
+        return jsonify(success=False, error=str(exc)), 400
     except RequestEntityTooLarge:
         raise
-    except ModelNotReady as e:
-        session.rollback()
-        return jsonify(success=False, error=str(e)), 503
+    except ModelNotReady as exc:
+        return jsonify(success=False, error=str(exc)), 503
     except Exception:
-        session.rollback()
         app.logger.exception('Prediction or archive write failed')
         return jsonify(success=False, error='分析失败，请检查模型、影像和数据库。'), 500
-    finally:
-        session.close()
 
 
 @app.route('/api/history', methods=['GET'])

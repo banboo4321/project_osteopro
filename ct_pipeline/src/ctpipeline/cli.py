@@ -24,7 +24,7 @@ def check_input_stats(cfg, source):
         if not p.is_file() or p.stat().st_size != size or p.stat().st_mtime_ns != modified:
             raise ValueError('SOURCE_CHANGED_RERUN_INVENTORY')
 
-def process(cfg, until='qc', only_case=None, retry_only=False):
+def process(cfg, until='qc', only_case=None, retry_only=False, progress=None):
     from .environment import ResourceMonitor
     from .convert import convert_series
     from .segment import segment_case
@@ -45,11 +45,15 @@ def process(cfg, until='qc', only_case=None, retry_only=False):
         cfg.snapshot()
         case_status = {'case_id': case, 'series_id': series, 'run_fingerprint': cfg.fingerprint, 'status': 'incomplete', 'stages': {}, 'updated_utc': stamp()}
         for name in STAGES[:STAGES.index(until) + 1]:
+            if progress:
+                progress(case, name, 'running')
             path = directory / name
             key = case_key(cfg, source, name)
             if stage_valid(path, key):
                 case_status['stages'][name] = 'skipped_verified_complete'
                 print(case, name, 'SKIP', flush=True)
+                if progress:
+                    progress(case, name, 'complete')
                 continue
             print(case, name, 'START', flush=True)
             try:
@@ -68,6 +72,8 @@ def process(cfg, until='qc', only_case=None, retry_only=False):
                             atomic_json(work/'resources.json', monitor.result())
                 case_status['stages'][name] = 'complete'
                 print(case, name, 'COMPLETE', flush=True)
+                if progress:
+                    progress(case, name, 'complete')
             except Exception as exc:
                 message = str(exc)
                 code = message if re.fullmatch(r'[A-Z_]+', message) else type(exc).__name__

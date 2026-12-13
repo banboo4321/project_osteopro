@@ -5,7 +5,7 @@ from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, cre
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-DB_PATH = os.path.join(BASE_DIR, 'osteopro.db')
+DB_PATH = os.environ.get('OSTEOPRO_DB_PATH') or os.path.join(BASE_DIR, 'osteopro.db')
 
 Base = declarative_base()
 
@@ -58,7 +58,7 @@ class Result(Base):
     id = Column(Integer, primary_key=True)
     examination_id = Column(Integer, ForeignKey('examinations.id'), nullable=False)
     bmd = Column(Float, nullable=False)
-    t_score = Column(Float, nullable=False)
+    t_score = Column(Float, nullable=True)
     z_score = Column(Float, nullable=True)
     conclusion = Column(String(50), default='')
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -87,15 +87,15 @@ def init_db():
         connection.exec_driver_sql('BEGIN IMMEDIATE')
         Base.metadata.create_all(connection)
         columns = connection.exec_driver_sql('PRAGMA table_info(results)').mappings().all()
-        if any(column['name'] == 'z_score' and column['notnull'] for column in columns):
-            connection.exec_driver_sql('ALTER TABLE results RENAME TO results_before_nullable_z')
+        if any(column['name'] in ('t_score', 'z_score') and column['notnull'] for column in columns):
+            connection.exec_driver_sql('ALTER TABLE results RENAME TO results_before_nullable_scores')
             Result.__table__.create(connection)
             column_names = ', '.join(Result.__table__.columns.keys())
             connection.exec_driver_sql(
                 f'INSERT INTO results ({column_names}) '
-                f'SELECT {column_names} FROM results_before_nullable_z'
+                f'SELECT {column_names} FROM results_before_nullable_scores'
             )
-            connection.exec_driver_sql('DROP TABLE results_before_nullable_z')
+            connection.exec_driver_sql('DROP TABLE results_before_nullable_scores')
 
 
 def seed_admin_if_empty():

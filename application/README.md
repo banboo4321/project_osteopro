@@ -1,77 +1,116 @@
-# OsteoPro 网页与 DeepSeek 问答
+# OsteoPro 本地应用
 
-Flask 同时提供前端网页、账号登录、患者档案、DeepSeek 聊天接口和骨密度模型推理接口。
-网页的六个 AI 菜单支持输入问题、连续追问、分模块对话和可选的数值上下文。
+Flask 提供登录、CT 自动处理、BMD 回归、患者档案、报告导出和 DeepSeek 多轮问答。医生与公众均可上传一位患者的 DICOM 文件夹或 ZIP，查看后台进度、椎体预览和预测结果。已有 T10、T11、T12 NPY 数组也可直接预测。
 
-## 本地运行聊天
+## 一、运行方式
 
-进入本目录，在 PowerShell 中执行（Python 3.10+）：
+应用环境和 CT 分割环境可分别配置。已有环境可以直接复用。新环境在本目录安装：
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:DEEPSEEK_API_KEY="填写自己的 API Key"
-.\.venv\Scripts\python.exe app.py
-```
-
-访问 http://127.0.0.1:5000 ，保留终端运行。停止服务按 Ctrl+C。
-如果旧版还占用 5000 端口，先在旧版终端按 Ctrl+C。
-首次启动时，终端会显示管理员账号 `admin` 和随机密码。用它登录后可在侧栏修改密码。
-已有 `osteopro.db` 时沿用原有账号。应用启动时会将旧数据库的 Z 值列升级为可留空，并保留历史记录。
-默认模型为 `deepseek-flash`，可通过 `DEEPSEEK_MODEL` 环境变量调整。
-本应用不读取 `.env`，密钥只在启动服务的终端中配置，不提交到 GitHub。
-前端的样式、图标和 PDF 库通过原有 CDN 加载。
-
-## 文件与接口
-
-| 文件 | 用途 |
-| --- | --- |
-| `app.py` | Flask 入口和路由 |
-| `database.py` | SQLite 中的用户、患者、检查与结果 |
-| `index.html` | 网页前端 |
-| `chat_api.py` | `/api/chat`，调用 DeepSeek 并处理错误 |
-| `prediction_service.py` | `/predict` 使用的模型加载和预处理 |
-| `model_arch.py` | 原有三维模型结构 |
-| `requirements.txt` | 聊天与网页的依赖 |
-| `requirements-predict.txt` | 额外影像依赖；PyTorch 另外安装 |
-| `requirements.original.txt` | 原应用依赖清单，保留供参考 |
-
-- `GET /`：网页。
-- `POST /api/login`：登录并取得凭证。网页会为聊天、推理和档案请求附上登录凭证。
-- `POST /api/chat`：接收 `mode`、`messages` 和可选 `context`，成功返回 `reply`。回答风格由登录账号的角色决定。
-- `POST /predict`：通过 `files` 字段上传 T10、T11、T12 各一个预处理后的三维 `.npy` 数组。成功后保存患者、检查和模型结果。
-- `GET /api/history`、`GET /api/patients`：读取检查历史和患者档案。
-- `GET /api/status`：登录后检查 API Key 是否配置、模型权重文件是否存在。
-
-聊天记录保存在当前网页内存中，保留最近 10 轮并限制总长度，刷新后清空。
-默认只发送聊天文本。主动勾选后才附带本次模型数值，姓名和影像文件不会自动随聊天发送。
-
-## 影像推理的额外条件
-
-聊天无需 PyTorch 和影像权重。需要影像推理时，将匹配模型结构的 `best_model.pth` 放到本目录，
-并在同一环境安装：
-
-```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements-predict.txt
 .\.venv\Scripts\python.exe -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
 ```
 
-这是 CPU 安装示例，GPU 环境请按实际 CUDA 版本调整。
-本模块不直接处理 DICOM；需由预处理流程先生成符合原模型输入要求的 `.npy` 文件。
-缺少权重时 `/predict` 返回 503，聊天仍可运行，不会用随机初始化模型输出结果。
+将与 model_arch.py 对应的回归权重放为 application/best_model.pth，然后启动：
 
-T 值沿用原项目固定公式 `(BMD-120)/15`，仅作明确标记的演示估算，接口返回
-`t_score_is_estimate: true`；没有可靠依据的 Z 值返回 null。
-单位、模型校准与临床性能仍需由模型负责人核实，数值不能直接作为诊断依据。
+```powershell
+# 使用已有环境时，以对应的 python.exe 替换下方解释器。
+# 需要 AI 问答时，在同一个终端设置自己的密钥：
+$env:DEEPSEEK_API_KEY="填写自己的 API Key"
+.\.venv\Scripts\python.exe app.py
+```
 
-## 继续开发
+打开 http://127.0.0.1:5000 。停止服务按 **Ctrl+C**；修改 Python 文件后重新启动，网页缓存可用 Ctrl+F5 刷新。run.bat 优先使用应用目录的 .venv，否则使用 PATH 中的 Python。
 
-修改 `index.html` 调整页面和交互，修改 `chat_api.py` 调整问答模块及模型请求。
-当前启动关闭了自动重载，修改后需停止并重新运行 `app.py` 才能加载最新代码。
-页面仍显示旧内容时，在浏览器按 Ctrl+F5 强制刷新。
+首次启动在终端显示管理员 admin 的随机密码；登录后修改密码，并创建医生或公众账号。已有 osteopro.db 时沿用原账号和历史数据。
 
-本应用只监听本机，用于本地开发与接入验证。正式部署需配置真实登录、用户调用限额和正式服务。
-不要提交密钥、本机 `.venv`、缓存、患者数据或模型权重。
+DeepSeek 默认模型为 deepseek-flash，可用 DEEPSEEK_MODEL 环境变量调整。密钥从进程环境读取，不自动读取 .env。未配置密钥时，CT 处理、预测和档案仍可使用。前端沿用 Tailwind、图标和 PDF 库的 CDN 资源。
 
-参考：[DeepSeek 官方接口](https://api-docs.deepseek.com/zh-cn/)、
-[PyTorch 安装说明](https://pytorch.org/get-started/previous-versions/#v280)。
+## 二、配置 CT 数据处理
+
+分割需要独立 Python 3.10 环境、ct_pipeline 依赖及 TotalSegmentator 权重，见 [CT 流水线说明](../ct_pipeline/README.md)。已部署时直接复用，无需重新安装或复制权重。
+
+将 pipeline.example.json 复制为 pipeline.local.json，填写本机绝对路径：
+
+```json
+{
+  "python_executable": "D:/envs/ct/Scripts/python.exe",
+  "weights_dir": "D:/models/totalsegmentator",
+  "threads": 4,
+  "timeout_seconds": 3600
+}
+```
+
+- python_executable：安装 pydicom、SimpleITK、TotalSegmentator 等依赖的解释器。
+- weights_dir：TotalSegmentator 根目录，其中保留 nnunet/results/Dataset... 层级。
+- threads：CPU 线程数，同一时刻处理一个病例。
+- timeout_seconds：单个处理子进程的时限。
+
+环境变量 CT_PIPELINE_PYTHON、CT_PIPELINE_WEIGHTS_DIR 可分别覆盖解释器和权重目录。网页使用 ct_pipeline/configs/web.template.json，采用完整精度的 total 和 vertebrae_body 配置。
+
+pipeline.local.json、运行目录、数据库和模型权重已被 Git 忽略。换电脑后重新配置对应路径。
+
+## 三、网页操作
+
+1. 登录后填写患者信息，可选填已有 DXA 报告中的 T 值。
+2. 点击“导入 DICOM 文件夹”或“导入 DICOM ZIP”，一次提交一位患者的 CT。ZIP 使用普通未加密格式。
+3. 后端识别序列并完成转换、分割、T10–T12 提取和质控。存在多个可用序列时，选择一个继续。
+4. 页面显示阶段进度；切换页面或刷新后，可从“CT 处理记录”恢复查看。本机后端需持续运行。
+5. 三个椎体通过自动质控后，系统生成 BMD（g/cm²）、脊柱概览及三个椎体三视图，并保存患者、检查和结果。
+6. 完整性或分割结果待复核时，页面展示已有预览和具体提示，补充合适影像后重新提交。环境异常或服务重启中断的任务可重试。
+7. 可继续进入 AI 解读、患者管理和结构化报告导出。AI 数值上下文由用户主动勾选；原始影像与患者姓名不会自动随问答发送。
+
+“已有 NPY 数组”接收分别对应 T10、T11、T12 的三个三维数组，沿用原输入顺序与推理逻辑。NPY 请求上限 256 MiB；DICOM 文件内容或 ZIP 解压后的总量上限 2 GiB、文件数上限 10000。
+
+## 四、输入与结果约定
+
+网页 CT 配置名为 fixed-grid-96-hu-v1：每个椎体为 float32 HU 数组，形状 96×128×128（D/H/W）、1 mm 各向同性、RAS 方向。ROI NPZ 保留影像和掩膜；网页适配器另外导出三个 HU NPY 供回归使用。prediction_service.py 对每块执行 z-score，拼接影像及位置编码两个通道。
+
+当前 BoneResNet3D_Stronger 通过自适应池化接收该尺寸，已使用本地 best_model.pth 跑通单例 DICOM 到 BMD 的集成流程。旧训练代码存在 64×128×128 输入设置；替换权重时应确认训练的空间网格、数值变换和网络结构，再在独立数据上评估。此次保留现有回归模型；分类实验仍在 classification/transfer_1_6 中独立运行。
+
+BMD 单位按项目约定为 **g/cm²**。T 值来自选填的 DXA 报告，未录入时为 null；Z 值为 null。历史数据库已有数值原样保留，新预测不再使用早期的 (BMD-120)/15 演示公式。
+
+## 五、主要文件与接口
+
+| 文件 | 用途 |
+| --- | --- |
+| app.py | Flask 入口、登录、账号、患者与 NPY 推理 |
+| dicom_routes.py | CT 任务、重试与带权限的预览接口 |
+| dicom_service.py | 文件接收、后台队列、处理子进程与结果衔接 |
+| record_service.py | 患者字段校验与统一预测归档 |
+| prediction_service.py / model_arch.py | 权重加载、归一化与 BMD 回归 |
+| database.py | SQLite 表与兼容升级 |
+| chat_api.py | DeepSeek 问答与数值上下文 |
+| index.html / dicom.js | 页面、CT 上传、进度和预览 |
+| pipeline.example.json | 本机配置示例 |
+| tests/ | 隔离数据库的接口、权限与兼容测试 |
+
+| 接口 | 用途 |
+| --- | --- |
+| POST /api/login | 登录取得 Bearer 凭证 |
+| GET/POST /api/dicom/tasks | 最近 CT 任务 / 创建任务 |
+| GET /api/dicom/tasks/<id> | 状态、进度、质控与结果 |
+| POST /api/dicom/tasks/<id>/retry | 重试；JSON series_id 指定候选序列 |
+| GET /api/dicom/tasks/<id>/previews/<name> | 授权访问 PNG 预览 |
+| POST /predict | 原 T10–T12 NPY 推理与归档 |
+| POST /api/chat | 解读与连续追问 |
+| GET /api/history、GET /api/patients | 检查历史与患者档案 |
+| GET /api/status | 密钥、回归权重文件及 CT 路径配置状态 |
+
+状态接口反映配置与文件是否存在；实际处理和问答由对应请求验证。公众只能访问自己提交的任务，医生和管理员可查看本机全部 CT 任务。影像与中间产物存于 runtime/dicom/<任务ID>/；子进程日志为 worker.log，后台异常日志为 error.log。
+
+OSTEOPRO_DB_PATH、OSTEOPRO_SECRET_PATH、OSTEOPRO_RUNTIME_DIR 可隔离运行数据，默认仍使用应用目录。升级会将旧库 T/Z 列调整为可留空并保留历史行。
+
+## 六、验证与协作
+
+```powershell
+python -m pip install pytest
+python -m pytest tests -q
+```
+
+测试使用独立 SQLite 数据库和模拟处理子进程，覆盖上传路径、ZIP 限额、任务归属、序列选择、质控分流、单次归档、NPY 兼容及旧库升级。CT 合成数据测试在 ct_pipeline/tests/；真实 CT 集成检查另需本地影像和权重。
+
+协作时先提交或备份本地改动，再 fetch 并同步目标分支；独立分支开发，检查通过后合入 main 普通推送。源代码、依赖和示例配置进入仓库，本机配置、数据及模型资产留在本地。
+
+参考：[DeepSeek 接口](https://api-docs.deepseek.com/zh-cn/)、[PyTorch 安装说明](https://pytorch.org/get-started/previous-versions/#v280)。

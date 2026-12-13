@@ -33,7 +33,7 @@ def task_audit():
     for task_id in [292, 298, 305]:
         if not TASK_ID_WEIGHTS_CONFIGS[task_id].get('version'):
             raise ValueError('WEIGHTS_NOT_PUBLIC')
-    return {'versions': versions(), 'API_signature': str(signature), 'whole_task': 'total', 'whole_classes': {str(k): v for k, v in class_map['total'].items() if v in ['vertebrae_' + t for t in TARGETS]}, 'body_task': 'vertebrae_body', 'body_classes': {str(k): v for k, v in body_map.items()}, 'whole_definition': 'whole vertebra including posterior elements', 'body_definition': 'vertebral body excluding vertebral arch; intersects whole labels for T1-L5', 'fast': False, 'ml_definition': 'output packing only; not accuracy', 'API_source_path': str(Path(inspect.getfile(api)).relative_to(ROOT)), 'license_task_checks': 'installed API must permit public vertebrae_body; no license bypass'}
+    return {'versions': versions(), 'API_signature': str(signature), 'whole_task': 'total', 'whole_classes': {str(k): v for k, v in class_map['total'].items() if v in ['vertebrae_' + t for t in TARGETS]}, 'body_task': 'vertebrae_body', 'body_classes': {str(k): v for k, v in body_map.items()}, 'whole_definition': 'whole vertebra including posterior elements', 'body_definition': 'vertebral body excluding vertebral arch; intersects whole labels for T1-L5', 'fast': False, 'ml_definition': 'output packing only; not accuracy', 'API_source_path': str(Path('totalsegmentator') / Path(inspect.getfile(api)).name), 'license_task_checks': 'installed API must permit public vertebrae_body; no license bypass'}
 
 def configure_official():
     from totalsegmentator.config import setup_totalseg, set_config_key

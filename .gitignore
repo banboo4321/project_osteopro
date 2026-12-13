@@ -1,0 +1,22 @@
+# Local environments, private inputs and generated assets
+**/__pycache__/
+**/.pytest_cache/
+**/.venv/
+*.py[cod]
+*.pth
+*.pt
+*.ckpt
+*.sqlite*
+*.db
+*.db-*
+.env
+.env.*
+!.env.example
+application/runtime/
+application/pipeline.local.json
+ct_pipeline/cache/
+ct_pipeline/weights/
+ct_pipeline/reports/
+ct_pipeline/测试数据/
+ct_pipeline/测试输出/
+*.log

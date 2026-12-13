@@ -1,0 +1,6 @@
+{
+  "python_executable": "",
+  "weights_dir": "",
+  "threads": 4,
+  "timeout_seconds": 3600
+}

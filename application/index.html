@@ -173,19 +173,20 @@
 
                 <div class="viewport-container flex-col" id="viewport">
                     <div id="uploadPrompt" class="text-center z-20 px-6">
-                        <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-left bg-white p-4 border border-slate-300 rounded-md">
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6 text-left bg-white p-4 border border-slate-300 rounded-md">
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">患者姓名</label><input type="text" id="iptName" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">病历号</label><input type="text" id="iptRecordNo" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">年龄</label><input type="number" id="iptAge" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">性别</label><select id="iptGender" class="w-full border rounded p-2 text-sm mt-1"><option value="男">男</option><option value="女">女</option></select></div>
                             <div><label class="text-[10px] text-slate-500 uppercase font-bold">既往病史</label><select id="iptHistory" class="w-full border rounded p-2 text-sm mt-1"><option value="无">无</option><option value="有">有骨折史</option></select></div>
+                            <div><label class="text-[10px] text-slate-500 uppercase font-bold">DXA 报告 T 值（选填）</label><input type="number" step="0.01" id="iptDxaT" placeholder="按已有报告录入" class="w-full border rounded p-2 text-sm mt-1 outline-none"></div>
                         </div>
-                        <div class="cursor-pointer group flex flex-col items-center" onclick="document.getElementById('fileInput').click()">
-                            <div class="w-20 h-20 bg-blue-900 rounded-md flex items-center justify-center mb-4 group-hover:bg-blue-800 transition-colors">
-                                <i class="fa-solid fa-folder-open text-white text-3xl"></i>
-                            </div>
-                            <p class="text-slate-800 font-bold">导入本地序列 data</p>
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                            <button type="button" onclick="document.getElementById('dicomFolderInput').click()" class="bg-blue-900 hover:bg-blue-800 text-white rounded-md px-5 py-4 font-bold"><i class="fa-solid fa-folder-open mr-2"></i>导入 DICOM 文件夹</button>
+                            <button type="button" onclick="document.getElementById('dicomZipInput').click()" class="bg-white border border-blue-900 text-blue-900 rounded-md px-5 py-4 font-bold">导入 DICOM ZIP</button>
+                            <button type="button" onclick="document.getElementById('fileInput').click()" class="text-slate-600 underline text-sm px-3 py-3">已有 NPY 数组</button>
                         </div>
+                        <p class="text-sm text-slate-500 mt-4">一次导入一位患者的 CT，系统自动转换、提取 T10–T12 并预测骨密度。</p>
                     </div>
                     <div id="scanLine" class="hidden flex-col items-center justify-center">
                         <div class="w-12 h-12 border-4 border-slate-200 border-t-blue-900 rounded-full animate-spin"></div>
@@ -193,6 +194,18 @@
                     </div>
                 </div>
 
+                <section id="dicomRecent" class="hidden standard-card">
+                    <div class="flex flex-wrap gap-3 items-center"><label for="dicomRecentSelect" class="font-bold text-slate-700">CT 处理记录</label><select id="dicomRecentSelect" class="border rounded p-2 flex-1"></select><button type="button" onclick="openSelectedDicomTask()" class="bg-slate-100 border rounded px-4 py-2">查看任务</button></div>
+                </section>
+                <section id="dicomTaskPanel" class="hidden standard-card" aria-live="polite">
+                    <div class="flex justify-between gap-3"><h3 class="font-bold text-blue-900">CT 自动处理</h3><span id="dicomProgressText" class="text-sm text-slate-500"></span></div>
+                    <div class="w-full rounded bg-slate-100 h-2 my-4"><div id="dicomProgressBar" class="h-2 rounded bg-blue-800 transition-all" style="width:0%"></div></div>
+                    <p id="dicomMessage" class="text-sm text-slate-700"></p>
+                    <div id="dicomSeriesPanel" class="hidden mt-4 flex flex-wrap gap-3"><select id="dicomSeriesSelect" class="border rounded p-2 flex-1"></select><button type="button" onclick="retryDicomTask(true)" class="bg-blue-900 text-white px-4 py-2 rounded">处理所选序列</button></div>
+                    <button id="dicomRetryButton" type="button" onclick="retryDicomTask(false)" class="hidden mt-4 bg-blue-900 text-white px-4 py-2 rounded">重试任务</button>
+                    <p class="text-xs text-slate-400 mt-3">任务在本机后台运行，切换页面后可从处理记录继续查看。</p>
+                </section>
+                <section id="dicomPreviewPanel" class="hidden standard-card"><h3 class="font-bold text-blue-900 mb-3">影像处理预览</h3><div id="dicomPreviews" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
                 <div id="dataDisplayPanel" class="flex flex-col space-y-4">
                     <div class="flex justify-between items-center border-b pb-4">
                         <h3 id="panelPatientName" class="text-xl font-bold text-slate-800">受检者：--</h3>
@@ -205,19 +218,19 @@
                             <p class="text-lg font-bold mt-1 text-slate-800">T10-T12</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-slate-400">
-                            <p class="text-[10px] text-slate-500 uppercase font-bold">解析置信度</p>
-                            <p class="text-lg font-bold mt-1 text-slate-800">未提供</p>
+                            <p class="text-[10px] text-slate-500 uppercase font-bold">输入方式</p>
+                            <p id="resInputKind" class="text-lg font-bold mt-1 text-slate-800">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-slate-400">
-                            <p class="text-[10px] text-slate-500 uppercase font-bold">切片完整性</p>
-                            <p class="text-lg font-bold mt-1 text-slate-800">未评估</p>
+                            <p class="text-[10px] text-slate-500 uppercase font-bold">输入质控</p>
+                            <p id="resQuality" class="text-sm font-bold mt-1 text-slate-800">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">骨密度 BMD</p>
+                            <p class="text-[10px] text-blue-900 uppercase font-bold">骨密度 BMD（g/cm²）</p>
                             <p id="resBMD" class="text-2xl font-bold mt-1">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">T-Score（演示估算）</p>
+                            <p class="text-[10px] text-blue-900 uppercase font-bold">T-Score（DXA 报告）</p>
                             <p id="resT" class="text-2xl font-bold mt-1">--</p>
                         </div>
                         <div class="standard-card border-l-4 border-l-blue-900">
@@ -227,6 +240,8 @@
                     </div>
                 </div>
 
+                <input type="file" id="dicomFolderInput" class="hidden" multiple webkitdirectory onchange="handleDicomUpload(event)">
+                <input type="file" id="dicomZipInput" class="hidden" accept=".zip" onchange="handleDicomUpload(event)">
                 <input type="file" id="fileInput" class="hidden" multiple webkitdirectory onchange="handleFile(event)">
             </div>
         </main>
@@ -240,7 +255,7 @@
                     </div>
                     <p class="ai-help">骨健康问答与辅助解读，回答供参考，不能替代医生诊断。此聊天接口不读取 CT 图像。</p>
                     <label class="ai-context-label"><input id="includeAIResults" type="checkbox" disabled>
-                        附带本次模型数值（含估算T值，将发送至 DeepSeek）</label>
+                        附带本次模型数值（可含DXA报告T值，将发送至 DeepSeek）</label>
                     <p id="aiContextStatus" class="ai-help">暂无模型分析结果，也可以直接提问。</p>
                     <div id="aiDemoText" class="ai-message-list" role="log" aria-label="聊天记录" aria-live="polite"></div>
                     <div id="aiChatError" class="ai-error" role="alert"></div>
@@ -271,7 +286,7 @@
         <h3>影像表现：</h3>
         <p id="rptDescription" style="text-indent: 2em; line-height: 1.6;">
             模型基于上传的 T10–T12 数组生成以下数值。
-            平均骨密度（BMD）为 <span id="rptBMD">--</span>（单位以匹配的模型说明为准）。演示估算 T 值为 <span id="rptT">--</span>。
+            平均骨密度（BMD）为 <span id="rptBMD">--</span> g/cm²。DXA 报告录入 T 值为 <span id="rptT">--</span>。
         </p>
         <h3>诊断结论：</h3>
         <p id="rptConclusion" style="font-weight: bold; text-indent: 2em; color: #d32f2f;">
@@ -347,13 +362,17 @@
             document.getElementById('loginError').classList.add('hidden');
             document.getElementById('loginPassword').value = '';
             document.getElementById('authOverlay').classList.add('hidden');
+            document.getElementById('roleBadge').textContent = isDoctorSide ? '医生工作站' : '个人筛查';
+            if (typeof refreshDicomTasks === 'function') refreshDicomTasks();
         }
 
         function logout() {
+            document.getElementById('dicomRecentSelect').replaceChildren();
+            document.getElementById('dicomRecent').classList.add('hidden');
             sessionGeneration++;
             resetScanner();
             document.getElementById('historyBody').replaceChildren();
-            for (const id of ['iptRecordNo', 'iptName', 'iptAge']) document.getElementById(id).value = '';
+            for (const id of ['iptRecordNo', 'iptName', 'iptAge', 'iptDxaT']) document.getElementById(id).value = '';
             for (const id of ['iptGender', 'iptHistory']) document.getElementById(id).selectedIndex = 0;
             document.getElementById('panelPatientName').innerText = '受检者：--';
             switchPage('uploadPage');
@@ -416,14 +435,14 @@
                 groups.set(matches[0][1], file);
             }
             if (groups.size !== 3) {
-                alert('请选择包含 T10、T11、T12 各一个 .npy 文件的目录。此接口不直接处理 DICOM。');
+                alert('请选择包含 T10、T11、T12 各一个 .npy 文件的目录。原始 CT 请使用 DICOM 导入按钮。');
                 return;
             }
             const formData = new FormData();
             for (const key of ['10', '11', '12']) formData.append('files', groups.get(key));
             for (const [field, id] of Object.entries({
                 record_no: 'iptRecordNo', name: 'iptName', age: 'iptAge',
-                gender: 'iptGender', history: 'iptHistory'
+                gender: 'iptGender', history: 'iptHistory', dxa_t_score: 'iptDxaT'
             })) formData.append(field, document.getElementById(id).value.trim());
             const generation = ++analysisGeneration;
             const controller = new AbortController();
@@ -441,6 +460,8 @@
                 currentResults.z_score = data.z_score ?? null;
                 setAIResults(data);
                 document.getElementById('resBMD').innerText = data.bmd;
+                document.getElementById('resInputKind').textContent = 'NPY 数组';
+                document.getElementById('resQuality').textContent = '数组格式已校验';
                 document.getElementById('resT').innerText = data.t_score ?? '--';
                 document.getElementById('resZ').innerText = data.z_score ?? '--';
                 document.getElementById('viewport').style.display = 'none';
@@ -460,6 +481,7 @@
         }
 
         function resetScanner() {
+            if (typeof resetDicomView === 'function') resetDicomView();
             analysisGeneration++;
             if (analysisController) analysisController.abort();
             analysisController = null;
@@ -497,7 +519,7 @@
                     </tr>`).join('') || '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">暂无患者档案</td></tr>';
                 } else {
                     title.innerText = '数字化档案';
-                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score（估算）</th><th class="px-6 py-4">BMD</th><th class="px-6 py-4">结论</th></tr>`;
+                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score（报告/历史）</th><th class="px-6 py-4">BMD（g/cm²）</th><th class="px-6 py-4">结论</th></tr>`;
                     const res = await apiFetch('/api/history');
                     const rows = await res.json();
                     if (generation !== sessionGeneration) return;
@@ -586,7 +608,7 @@
                 latestAIResults = results;
                 document.getElementById('includeAIResults').disabled = false;
                 document.getElementById('aiContextStatus').textContent =
-                    '已收到分析数值；T值是演示估算；勾选后才会发送给 DeepSeek。更换数据会清空对话。';
+                    '已收到分析数值；T值如有则来自DXA报告录入；勾选后才会发送给 DeepSeek。更换数据会清空对话。';
             }
         }
 
@@ -759,10 +781,10 @@
             document.getElementById('rptAge').innerText = document.getElementById('iptAge').value || '--';
             document.getElementById('rptDate').innerText = new Date().toLocaleDateString();
             document.getElementById('rptBMD').innerText = currentResults.bmd;
-            document.getElementById('rptT').innerText = currentResults.t_score;
+            document.getElementById('rptT').innerText = currentResults.t_score ?? '未录入';
             document.getElementById('rptSignDate').innerText = new Date().toLocaleDateString();
             
-            const status = "本报告仅展示模型预测。T值采用固定公式 (BMD-120)/15 估算，未经临床校准，不能直接用作诊断依据。请由医生结合正式检查评估。";
+            const status = "本报告汇总模型预测 BMD 与录入的 DXA 报告参考信息，供骨健康筛查与结果交流使用。";
             document.getElementById('rptConclusion').innerText = status;
 
             const element = document.getElementById('reportTemplate');
@@ -783,5 +805,6 @@
     </script>
 
 
+    <script src="/dicom.js"></script>
     </body>
 </html>

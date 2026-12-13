@@ -19,7 +19,7 @@ MODE_INSTRUCTIONS = {
 }
 
 SYSTEM_PROMPT = """你是 OsteoPro 网页中的中文骨健康问答助手。
-本项目附带的 t_score 来自固定演示公式 (BMD-120)/15，未经过临床校准，不能用它套用诊断阈值或作出诊断；不提供真实 Z 值。
+本项目的 bmd 为模型预测数值，单位 g/cm²；可选 t_score 由用户从既有 DXA 报告录入。保留两者各自来源，不将预测值称为实测值；不提供真实 Z 值。
 围绕用户问题回答；不足以判断时说明缺少什么，不要编造数据或检查发现。
 当前接口仅提供文字与可选的数值，未向你提供 CT 图像，不能声称已经阅片，
 不能编造椎体形态、骨折、微结构、有限元模拟、风险百分比或指南出处。
@@ -85,7 +85,7 @@ def chat():
     prompt = SYSTEM_PROMPT + "\n当前模块：" + MODE_INSTRUCTIONS[mode]
     prompt += "\n表达风格：" + ("面向医务人员。" if audience == "doctor" else "面向普通用户，少用术语。")
     if context:
-        prompt += "\n用户选择附带的预测接口数值（未验证；测量方法及单位未知）："
+        prompt += "\n用户选择附带的数值（bmd 为模型预测，单位 g/cm²；t_score 如有则来自 DXA 报告录入）："
         prompt += json.dumps(context, ensure_ascii=False, allow_nan=False)
     else:
         prompt += "\n未附带检查结果。不要假定用户有某项检查结果。"
