@@ -46,6 +46,8 @@ def web(tmp_path, monkeypatch):
     monkeypatch.setattr(jobs, 'root', tmp_path / 'jobs')
     monkeypatch.setattr(jobs, 'futures', {})
     monkeypatch.setattr(jobs, 'executor', executor)
-    monkeypatch.setattr(jobs, 'predictor', lambda contents: 1.31)
+    classification = {'label': 1, 'class_name': '骨量减少',
+                      'probabilities': {'正常': .1, '骨量减少': .7, '骨质疏松': .2}, 'model_epoch': 37}
+    monkeypatch.setattr(jobs, 'predictor', lambda contents: {'bmd': 1.31, 'classification': classification})
     yield application, application.app.test_client(), headers, jobs
     executor.shutdown(wait=True)

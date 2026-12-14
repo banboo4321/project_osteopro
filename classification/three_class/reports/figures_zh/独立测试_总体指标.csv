@@ -1,0 +1,5 @@
+﻿metric,value,patients
+accuracy,0.8333333333333334,42
+balanced_accuracy,0.782010582010582,42
+macro_f1,0.7837708504238448,42
+auc_macro_ovr,0.9371483573864525,42

@@ -9,7 +9,9 @@ from flask import Flask, g, jsonify, request, send_file
 from werkzeug.exceptions import RequestEntityTooLarge
 from chat_api import chat_bp
 from prediction_service import MODEL_PATH, ModelNotReady, predict_bmd
-from record_service import patient_fields, archive_prediction
+from combined_prediction_service import predict_screening
+from classification_service import MODEL_PATH as CLASSIFICATION_MODEL_PATH, MODEL_SPEC_PATH
+from record_service import patient_fields, archive_prediction, result_classification
 from dicom_service import DicomJobs, pipeline_status
 from dicom_routes import register_dicom_routes
 from database import (
@@ -93,7 +95,7 @@ def require_chat_user(user):
 
 
 app.register_blueprint(chat_bp)
-dicom_jobs = DicomJobs(predict_bmd, archive_prediction)
+dicom_jobs = DicomJobs(predict_screening, archive_prediction)
 register_dicom_routes(app, auth_required, dicom_jobs)
 
 
@@ -124,6 +126,8 @@ def status(user):
     return jsonify(
         chat_key_configured=bool(os.environ.get('DEEPSEEK_API_KEY', '').strip()),
         image_weights_present=MODEL_PATH.is_file(),
+        classification_weights_present=CLASSIFICATION_MODEL_PATH.is_file(),
+        classification_spec_present=MODEL_SPEC_PATH.is_file(),
         dicom_pipeline=pipeline_status(),
     )
 
@@ -274,8 +278,8 @@ def predict(user):
     try:
         fields = patient_fields(request.form)
         files = select_uploaded_files()
-        bmd_val = predict_bmd([file.read() for file in files])
-        return jsonify(archive_prediction(bmd_val, [f.filename or '' for f in files], user.username, fields))
+        prediction = predict_screening([file.read() for file in files])
+        return jsonify(archive_prediction(prediction, [f.filename or '' for f in files], user.username, fields))
     except ValueError as exc:
         return jsonify(success=False, error=str(exc)), 400
     except RequestEntityTooLarge:
@@ -323,6 +327,7 @@ def api_history(user):
                 "t_score": latest.t_score,
                 "z_score": latest.z_score,
                 "conclusion": latest.conclusion,
+                "classification": result_classification(latest),
             })
         return jsonify(rows)
     finally:
@@ -341,6 +346,14 @@ def api_patients(user):
             .order_by(Patient.created_at.desc())
             .all()
         )
+        latest_results = {}
+        for patient, _ in rows:
+            latest = (session.query(Result).join(Examination)
+                      .filter(Examination.patient_id == patient.id)
+                      .order_by(Examination.exam_date.desc(), Result.created_at.desc(), Result.id.desc()).first())
+            latest_results[patient.id] = ({'bmd': latest.bmd, 'bmd_unit': 'g/cm²', 't_score': latest.t_score,
+                                           'z_score': latest.z_score, 'conclusion': latest.conclusion,
+                                           'classification': result_classification(latest)} if latest else None)
         return jsonify([{
             "id": p.id,
             "name": p.name,
@@ -349,6 +362,7 @@ def api_patients(user):
             "record_no": p.record_no,
             "fracture_history": p.fracture_history,
             "exam_count": count,
+            "latest_result": latest_results[p.id],
             "created_at": p.created_at.strftime('%Y-%m-%d %H:%M'),
         } for p, count in rows])
     finally:

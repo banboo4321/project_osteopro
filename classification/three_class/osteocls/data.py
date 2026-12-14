@@ -1,11 +1,10 @@
 from pathlib import Path
 import json
 import numpy as np
-import pandas as pd
 import torch
-from torch.nn import functional as F
 from torch.utils.data import Dataset
 from .common import normalize_id
+from .preprocessing import validate_array, transform_array
 
 
 def raw_array(path, key='hu'):
@@ -23,36 +22,15 @@ def raw_array(path, key='hu'):
         image = np.load(path, allow_pickle=False)
     else:
         raise ValueError('Expected NPY or NPZ input.')
-    if image.ndim != 3 or min(image.shape) < 8:
-        raise ValueError('Expected a nonempty 3D array with each dimension >= 8.')
-    if image.dtype.kind not in 'fiu' or not np.isfinite(image).all():
-        raise ValueError('Expected finite real-valued input.')
-    image = image.astype(np.float32)
-    if not np.isfinite(image).all() or float(image.std()) < 1e-6:
-        raise ValueError('Array is constant or outside the float32 range.')
-    return image
+    return validate_array(image)
 
 
 def transform(path, spec):
-    image = raw_array(path, spec.get('npz_key', 'hu'))
-    tensor = torch.from_numpy(np.ascontiguousarray(image))[None, None]
-    if tuple(image.shape) != tuple(spec['shape_dhw']):
-        tensor = F.interpolate(tensor, size=spec['shape_dhw'], mode='trilinear', align_corners=False)
-    if spec['normalization'] == 'per_patch_zscore':
-        tensor = (tensor - tensor.mean()) / tensor.std(unbiased=False).clamp_min(1e-6)
-    elif spec['normalization'] == 'hu_window':
-        low, high = spec['hu_window']
-        if high <= low:
-            raise ValueError('Invalid HU window.')
-        tensor = (tensor.clamp(low, high) - low) / (high - low) * 2 - 1
-    else:
-        raise ValueError('Unknown normalization.')
-    if not torch.isfinite(tensor).all():
-        raise ValueError('Non-finite transformed input.')
-    return tensor[0]
+    return transform_array(raw_array(path, spec.get('npz_key', 'hu')), spec)
 
 
 def read_manifest(path, classes):
+    import pandas as pd
     frame = pd.read_csv(path, dtype={'patient_id': str}, keep_default_na=False)
     required = {'patient_id', 'label', 'class_name', 'split', 'T10', 'T11', 'T12'}
     if not required.issubset(frame.columns) or frame.empty:

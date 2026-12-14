@@ -1,0 +1,27 @@
+{
+  "split": "test",
+  "patients": 42,
+  "classes": [
+    "正常",
+    "骨量减少",
+    "骨质疏松"
+  ],
+  "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682",
+  "manifest_sha256": "5179b9a76f10d20516db18936088b2eef89bb9a76d0b1fbed0b362631f0c8ad6",
+  "prediction_table_sha256": "6001e02a969918ab127016dbea260d8d89ae1f396148f8747cd8370abd360159",
+  "metrics_file_sha256": "5e9662c4b55620d0d0e9ba99a709496959d504f0de41086664f05115014ca2f0",
+  "selected_epoch": 37,
+  "font_family": "Microsoft YaHei",
+  "recomputed_test_metrics": {
+    "accuracy": 0.8333333333333334,
+    "balanced_accuracy": 0.782010582010582,
+    "macro_f1": 0.7837708504238448,
+    "auc_macro_ovr": 0.9371483573864525
+  },
+  "class_auc_ovr": {
+    "正常": 0.9515306122448979,
+    "骨量减少": 0.8653198653198653,
+    "骨质疏松": 0.9945945945945946
+  },
+  "checks": "Probability argmax, counts, saved confusion matrix and four saved metrics verified; no patient IDs copied to output."
+}

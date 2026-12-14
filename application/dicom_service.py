@@ -270,13 +270,13 @@ class DicomJobs:
             if returncode == 20:
                 self._update(directory, state='review_required', stage='qc', progress=85, message=progress['message'])
                 return
-            self._update(directory, stage='predict', progress=92, message='预处理完成，正在预测 BMD 并保存档案。')
+            self._update(directory, stage='predict', progress=92, message='预处理完成，正在进行 BMD 回归与三分类预测。')
             paths = [inside(directory, p) for p in output['npy']]
             result = self.archive(self.predictor([p.read_bytes() for p in paths]),
                                   [p.name for p in paths], task['operator'], task['fields'])
             result.update(input_kind='dicom', preprocessing=output['preprocessing'])
             self._update(directory, state='completed', stage='completed', progress=100,
-                         message='CT 处理、BMD 预测和档案保存已完成。', result=result)
+                         message='CT 处理、BMD 回归、三分类预测和档案保存已完成。', result=result)
         except subprocess.TimeoutExpired:
             self._update(directory, state='failed', message='处理超过配置时限，可调整后重试。')
         except Exception:

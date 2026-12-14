@@ -45,15 +45,17 @@ clean 使用 195 名已确认标签患者训练；all_train 在同一训练集�
 
 骨质疏松的其余 2 例归为骨量减少；后续改善重点为该类的召回和更多独立病例验证。测试集用于报告最终模型表现，未参与标签方案、种子或权重选择。
 
-![独立测试集混淆矩阵](reports/test_confusion_matrix.png)
+![独立测试集混淆矩阵](reports/figures_paper/confusion_matrix.png)
 
-混淆矩阵行为真实类别、列为预测类别；顺序均为正常、骨量减少、骨质疏松。ROC 图见 [三类 OVR ROC](reports/test_roc_ovr.png)。
+混淆矩阵行为真实类别、列为预测类别；顺序均为正常、骨量减少、骨质疏松。ROC 图见 [三类 OVR ROC](reports/figures_paper/roc_auc.png)，[英文图表目录](reports/figures_paper/README.md) 提供 PNG、PDF、SVG。
+
+另外提供 [核心指标条形图](reports/figures_zh/03_独立测试_核心指标条形图.png)、[样本与识别数量](reports/figures_zh/04_独立测试_样本与正确识别数量.png)、[各类别性能](reports/figures_zh/05_独立测试_各类别性能条形图.png) 和 [两种标签方案验证对比](reports/figures_zh/06_验证集_两种标签方案对比.png)。完整格式、计算口径与可复现数据说明见 [图表说明](reports/figures_zh/图表说明.md)。
 
 ## 模型资产
 
 - 权重：`assets/best_cls_model.pth`。
 - 类别、网络和输入配置：`assets/model_spec.json`。
-- 本模块通过独立 CLI 提供分类预测，网页 BMD 回归流程继续独立运行。
+- 本模块既提供独立 CLI，也由网页联合预测服务调用。DICOM 和 HU NPY 均可同时返回 BMD 与三分类；两个模型分别使用各自数值变换和权重。
 - 标签、患者清单和逐患者预测保存在私有实验记录中，公开说明只列聚合指标。
 
 权重 SHA256：

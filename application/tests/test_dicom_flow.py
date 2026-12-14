@@ -83,6 +83,7 @@ def test_job_owner_preview_and_single_archive(web, monkeypatch):
     task = wait(jobs, task_id)
     assert task['state'] == 'completed'
     assert task['result']['bmd'] == 1.31
+    assert task['result']['classification']['class_name'] == '骨量减少'
     assert task['result']['t_score'] == -1.1
     assert task['result']['t_score_is_estimate'] is False
     assert client.get('/api/dicom/tasks/' + task_id, headers=headers['public-b']).status_code == 404
@@ -126,12 +127,14 @@ def test_ambiguous_series_can_be_selected_and_retried(web, monkeypatch):
 
 def test_npy_still_saves_result_and_optional_dxa(web, monkeypatch):
     module, client, headers, jobs = web
-    monkeypatch.setattr(module, 'predict_bmd', lambda _: 1.23)
+    monkeypatch.setattr(module, 'predict_screening', lambda _: {'bmd': 1.23,
+        'classification': {'label': 0, 'class_name': '正常', 'probabilities': {'正常': .8, '骨量减少': .15, '骨质疏松': .05}}})
     response = client.post('/predict', headers=headers['public-a'], data={
         'files': [(BytesIO(b'array'), v + '.npy') for v in ['T12', 'T10', 'T11']],
         'record_no': 'NPY-001'}, content_type='multipart/form-data')
     assert response.status_code == 200
     assert response.json['bmd'] == 1.23 and response.json['t_score'] is None
+    assert response.json['classification']['class_name'] == '正常'
     assert client.post('/predict', headers=headers['public-a'], data={'dxa_t_score': 'nan'}).status_code == 400
 
 

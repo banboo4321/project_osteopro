@@ -13,6 +13,8 @@ project01/
 │   ├── dicom_service.py      # DICOM 接收、后台队列和处理环境衔接
 │   ├── dicom_routes.py       # CT 任务、序列选择、重试与预览接口
 │   ├── record_service.py     # 患者字段校验与统一预测归档
+│   ├── combined_prediction_service.py # 同次输入的 BMD 与三分类联合推理
+│   ├── classification_service.py # 三分类权重校验与 CPU 推理
 │   ├── dicom.js              # CT 上传、进度、处理记录与预览
 │   ├── pipeline.example.json # CT 本机环境配置示例
 │   ├── model_arch.py         # 3D ResNet 回归模型（BoneResNet3D_Stronger）
@@ -77,14 +79,14 @@ python ct_pipeline.py test
 
 已在 RTX 3080 Ti 上完成两种标签策略、三个随机种子的六次训练。两种策略共用固定验证集和测试集；最终保留确认标签方案的 seed3407、epoch37 权重。42 例独立测试的准确率为 **83.33%**、均衡准确率 **78.20%**、macro F1 **0.7838**、macro OVR AUC **0.9371**。骨质疏松类测试支持数为 5，召回率为 60%；完整分类报告及混淆矩阵见模块报告。
 
-三分类提供独立推理入口，可读取 CT 数据处理导出的数组：
+三分类已接入网页的 DICOM 与 NPY 两个入口，与 BMD 回归共用同次上传的 HU 数组，分别按各自训练设置预处理，一次显示 BMD、预测类别和三类得分。分类结果同步进入历史档案、PDF 报告和可选的 AI 解读上下文。也保留独立推理入口：
 
 ```bash
 cd classification/three_class
 python predict.py --checkpoint assets/best_cls_model.pth --t10 /path/T10_patch.npy --t11 /path/T11_patch.npy --t12 /path/T12_patch.npy
 ```
 
-训练代码、配对实验脚本、模型说明和聚合指标随模块提供，真实标签和逐患者记录作为私有训练资料保留。`transfer_1_6/` 保存早期二分类迁移学习版本。
+训练代码、配对实验脚本、模型说明和聚合指标随模块提供，中文混淆矩阵、ROC/AUC 及统计条形图见 [分类图表说明](classification/three_class/reports/figures_zh/图表说明.md)。真实标签和逐患者记录作为私有训练资料保留。`transfer_1_6/` 保存早期二分类迁移学习版本。
 
 ### 3. regression — BMD 回归
 
@@ -121,14 +123,14 @@ python -u -B scripts/run_experiment.py --config configs/experiment_001.yaml \
 
 Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek 聊天。
 
-- **CT 自动处理**：导入单患者 DICOM 文件夹或 ZIP，后台完成序列识别、转换、椎体分割、T10–T12 提取、自动质控和 BMD 预测。支持多序列选择、阶段进度、处理记录、失败重试及四张质控预览；通过质控后自动归档。处理环境通过本机 `pipeline.local.json` 配置，可复用既有环境和权重。
-- **回归后端**：加载 `best_model.pth` 返回 BMD（g/cm²）。原 `POST /predict` 接收 T10–T12 三个 `.npy` 块的入口继续保留。T 值由已有 DXA 报告选填，未录入时留空；Z 值留空。缺少回归权重时仍可登录和聊天。
+- **CT 自动处理**：导入单患者 DICOM 文件夹或 ZIP，后台完成序列识别、转换、椎体分割、T10–T12 提取、自动质控、BMD 回归和三分类。支持多序列选择、阶段进度、处理记录、失败重试及四张质控预览；通过质控后自动归档。处理环境通过本机 `pipeline.local.json` 配置，可复用既有环境和权重。
+- **联合预测后端**：分别加载 `best_model.pth` 与 `classification/three_class/assets/best_cls_model.pth`，返回 BMD（g/cm²）及正常／骨量减少／骨质疏松的类别和得分。`POST /predict` 接收 T10–T12 三个保留 HU 的 `.npy` 块。T 值由已有 DXA 报告选填，未录入时留空；Z 值留空。缺少模型时仍可登录和聊天，预测接口提示所需资产。
 - **数据库**：`database.py` 使用 SQLAlchemy 和 SQLite，自动创建 `osteopro.db`。四张表为 `users`、`patients`、`examinations`、`results`。相同病历号可归并到同一患者。删除患者时同时删除相关检查和结果。
   - `POST /api/dicom/tasks`：提交 CT；`GET /api/dicom/tasks/<id>` 查看进度和结果
   - `POST /api/dicom/tasks/<id>/retry`：失败重试或指定候选序列
   - `POST /predict`：NPY 推理并自动落库（患者、检查、结果）
   - `GET /api/history`：历史检查列表（含患者与最新结果）
-  - `GET /api/patients`：患者列表（含检查次数）
+  - `GET /api/patients`：患者列表（含检查次数、最近 BMD 与分类结果）
   - `DELETE /api/patients/<id>`：删除患者及全部记录
 - **登录认证**：`users` 表 + werkzeug 密码哈希 + itsdangerous 签名 token（7 天有效，改密后旧 token 立即失效）。首次运行自动创建管理员 `admin`，随机密码打印在控制台，请登录后修改。角色分 `admin` / `doctor` / `public` 三级：大众用户只能看自己操作产生的记录。
   - `POST /api/login`、`GET /api/me`、`POST /api/change-password`
@@ -136,7 +138,7 @@ Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek �
   - 聊天、影像和档案接口使用 `Authorization: Bearer <token>`。
 - **前端**：打开本地 Flask 页面即可登录、上传模型输入、查看档案并导出 PDF。六个 AI 菜单调用 `/api/chat`，DeepSeek API Key 由后端读取。
 
-本地启动、API Key 配置和可选的 PyTorch 安装步骤见 [应用说明](application/README.md)。
+本地一次预测的步骤见 [本地联合预测操作说明](application/本地联合预测操作说明.md)；环境安装和 API Key 配置见 [应用说明](application/README.md)。
 
 ## 环境要求
 
@@ -149,4 +151,4 @@ Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek �
 - **外部数据与模型资产**：原始 DICOM、真实标签和 BMD 回归权重 `application/best_model.pth` 由本地准备。当前三分类的选定权重和模型说明位于 `classification/three_class/assets/`。
 - 全量流水线运行前需按信息说明书完成授权确认（`full.template.json` 中 `scope` / `information_sheet` 字段）。
 - `test.txt` 为占位测试文件，无实际用途。
-- 仓库仅包含代码与实验协议；医学结论须经临床审核（流水线输出状态 `processing_complete_pending_medical_review`）。
+- 仓库提供代码、实验协议、选定三分类模型和聚合结果；医学结论须经临床审核（流水线输出状态 `processing_complete_pending_medical_review`）。

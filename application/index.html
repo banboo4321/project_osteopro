@@ -186,11 +186,11 @@
                             <button type="button" onclick="document.getElementById('dicomZipInput').click()" class="bg-white border border-blue-900 text-blue-900 rounded-md px-5 py-4 font-bold">导入 DICOM ZIP</button>
                             <button type="button" onclick="document.getElementById('fileInput').click()" class="text-slate-600 underline text-sm px-3 py-3">已有 NPY 数组</button>
                         </div>
-                        <p class="text-sm text-slate-500 mt-4">一次导入一位患者的 CT，系统自动转换、提取 T10–T12 并预测骨密度。</p>
+                        <p class="text-sm text-slate-500 mt-4">一次导入一位患者的 CT，系统自动转换、提取 T10–T12，同时生成骨密度和三分类结果。已有 NPY 请使用保留 HU 的三维数组。</p>
                     </div>
                     <div id="scanLine" class="hidden flex-col items-center justify-center">
                         <div class="w-12 h-12 border-4 border-slate-200 border-t-blue-900 rounded-full animate-spin"></div>
-                        <div class="text-slate-600 font-bold mt-4 text-sm">正在执行数字化解析引擎...</div>
+                        <div class="text-slate-600 font-bold mt-4 text-sm">正在生成骨密度与三分类结果...</div>
                     </div>
                 </div>
 
@@ -205,7 +205,6 @@
                     <button id="dicomRetryButton" type="button" onclick="retryDicomTask(false)" class="hidden mt-4 bg-blue-900 text-white px-4 py-2 rounded">重试任务</button>
                     <p class="text-xs text-slate-400 mt-3">任务在本机后台运行，切换页面后可从处理记录继续查看。</p>
                 </section>
-                <section id="dicomPreviewPanel" class="hidden standard-card"><h3 class="font-bold text-blue-900 mb-3">影像处理预览</h3><div id="dicomPreviews" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
                 <div id="dataDisplayPanel" class="flex flex-col space-y-4">
                     <div class="flex justify-between items-center border-b pb-4">
                         <h3 id="panelPatientName" class="text-xl font-bold text-slate-800">受检者：--</h3>
@@ -238,8 +237,23 @@
                             <p id="resZ" class="text-2xl font-bold mt-1">--</p>
                         </div>
                     </div>
+                    <section class="standard-card border-l-4 border-l-blue-900" aria-label="三分类预测结果">
+                        <div class="flex flex-col md:flex-row md:items-center gap-6">
+                            <div class="md:w-1/3">
+                                <p class="text-xs text-blue-900 font-bold">骨质疏松三分类</p>
+                                <p id="resClass" class="text-2xl font-bold text-slate-800 mt-2">--</p>
+                                <p class="text-xs text-slate-500 mt-2">分类模型独立预测，以下为三类模型得分</p>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
+                                <div><p class="text-sm text-slate-600">正常</p><p id="resProb0" class="font-bold text-lg text-blue-800">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar0" class="h-2 bg-blue-600 rounded" style="width:0%"></div></div></div>
+                                <div><p class="text-sm text-slate-600">骨量减少</p><p id="resProb1" class="font-bold text-lg text-amber-700">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar1" class="h-2 bg-amber-500 rounded" style="width:0%"></div></div></div>
+                                <div><p class="text-sm text-slate-600">骨质疏松</p><p id="resProb2" class="font-bold text-lg text-rose-700">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar2" class="h-2 bg-rose-500 rounded" style="width:0%"></div></div></div>
+                            </div>
+                        </div>
+                    </section>
                 </div>
 
+                <section id="dicomPreviewPanel" class="hidden standard-card"><h3 class="font-bold text-blue-900 mb-3">影像处理预览</h3><div id="dicomPreviews" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
                 <input type="file" id="dicomFolderInput" class="hidden" multiple webkitdirectory onchange="handleDicomUpload(event)">
                 <input type="file" id="dicomZipInput" class="hidden" accept=".zip" onchange="handleDicomUpload(event)">
                 <input type="file" id="fileInput" class="hidden" multiple webkitdirectory onchange="handleFile(event)">
@@ -255,7 +269,7 @@
                     </div>
                     <p class="ai-help">骨健康问答与辅助解读，回答供参考，不能替代医生诊断。此聊天接口不读取 CT 图像。</p>
                     <label class="ai-context-label"><input id="includeAIResults" type="checkbox" disabled>
-                        附带本次模型数值（可含DXA报告T值，将发送至 DeepSeek）</label>
+                        附带本次 BMD、分类结果及选填的 DXA 报告 T 值（发送至 DeepSeek）</label>
                     <p id="aiContextStatus" class="ai-help">暂无模型分析结果，也可以直接提问。</p>
                     <div id="aiDemoText" class="ai-message-list" role="log" aria-label="聊天记录" aria-live="polite"></div>
                     <div id="aiChatError" class="ai-error" role="alert"></div>
@@ -271,7 +285,7 @@
             </div>
         </main>
 
-        <main id="historyPage" class="page"><div class="max-w-5xl mx-auto"><h2 class="text-2xl font-bold mb-6" id="historyTitle">数字化档案</h2><div class="standard-card !p-0"><table class="w-full text-sm"><thead class="bg-slate-800 text-white" id="historyHead"></thead><tbody id="historyBody" class="divide-y"></tbody></table></div></div></main>
+        <main id="historyPage" class="page"><div class="max-w-6xl mx-auto"><h2 class="text-2xl font-bold mb-6" id="historyTitle">数字化档案</h2><div class="standard-card !p-0 overflow-x-auto"><table class="w-full text-sm"><thead class="bg-slate-800 text-white" id="historyHead"></thead><tbody id="historyBody" class="divide-y"></tbody></table></div></div></main>
     </div>
 
     <div id="reportTemplate" style="padding: 40px; font-family: sans-serif; color: #000;">
@@ -283,12 +297,13 @@
             <div><strong>检查日期：</strong><span id="rptDate">--</span></div>
         </div>
         <hr style="margin: 20px 0;">
-        <h3>影像表现：</h3>
+        <h3>模型输出：</h3>
         <p id="rptDescription" style="text-indent: 2em; line-height: 1.6;">
             模型基于上传的 T10–T12 数组生成以下数值。
             平均骨密度（BMD）为 <span id="rptBMD">--</span> g/cm²。DXA 报告录入 T 值为 <span id="rptT">--</span>。
         </p>
-        <h3>诊断结论：</h3>
+        <p style="text-indent: 2em; line-height: 1.6;">三分类模型结果为 <strong id="rptClass">--</strong>；各类模型得分：<span id="rptClassScores">--</span>。</p>
+        <h3>结果说明：</h3>
         <p id="rptConclusion" style="font-weight: bold; text-indent: 2em; color: #d32f2f;">
             --
         </p>
@@ -300,7 +315,7 @@
 
     <script>
         let currentUser = { role: 'public', name: '--', username: '' };
-        let currentResults = { bmd: null, t_score: null, z_score: null };
+        let currentResults = { bmd: null, t_score: null, z_score: null, classification: null };
         let sessionGeneration = 0;
 
         function esc(s) {
@@ -416,6 +431,41 @@
             if(element) element.classList.add('active');
         }
 
+        const SCREENING_CLASSES = ['正常', '骨量减少', '骨质疏松'];
+
+        function normalizedClassification(value) {
+            if (!value || !Number.isInteger(value.label) ||
+                SCREENING_CLASSES[value.label] !== value.class_name || !value.probabilities) return null;
+            const probabilities = {};
+            for (const name of SCREENING_CLASSES) {
+                const score = value.probabilities[name];
+                if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 1) return null;
+                probabilities[name] = score;
+            }
+            if (Math.abs(Object.values(probabilities).reduce((a, b) => a + b, 0) - 1) > .001) return null;
+            return {label: value.label, class_name: value.class_name, probabilities};
+        }
+
+        function renderClassification(value) {
+            const classification = normalizedClassification(value);
+            document.getElementById('resClass').textContent = classification?.class_name || '该记录未含分类，请重新分析';
+            SCREENING_CLASSES.forEach((name, index) => {
+                const score = classification?.probabilities[name];
+                document.getElementById('resProb' + index).textContent = score === undefined ? '--' : (score * 100).toFixed(1) + '%';
+                document.getElementById('resProbBar' + index).style.width = score === undefined ? '0%' : (score * 100) + '%';
+            });
+        }
+
+        function applyScreeningResult(data) {
+            currentResults = {bmd: data.bmd, t_score: data.t_score ?? null, z_score: data.z_score ?? null,
+                              classification: normalizedClassification(data.classification)};
+            document.getElementById('resBMD').textContent = data.bmd;
+            document.getElementById('resT').textContent = currentResults.t_score ?? '--';
+            document.getElementById('resZ').textContent = currentResults.z_score ?? '--';
+            renderClassification(currentResults.classification);
+            setAIResults(currentResults);
+        }
+
         let analysisGeneration = 0;
         let analysisController = null;
 
@@ -455,15 +505,9 @@
                 if (generation !== analysisGeneration) return;
                 if (!res.ok || !data.success) throw new Error(data.error || '影像分析失败。');
                 if (typeof data.bmd !== 'number' || !Number.isFinite(data.bmd)) throw new Error('后端未返回有效的 BMD 数值。');
-                currentResults.bmd = data.bmd;
-                currentResults.t_score = data.t_score ?? null;
-                currentResults.z_score = data.z_score ?? null;
-                setAIResults(data);
-                document.getElementById('resBMD').innerText = data.bmd;
+                applyScreeningResult(data);
                 document.getElementById('resInputKind').textContent = 'NPY 数组';
                 document.getElementById('resQuality').textContent = '数组格式已校验';
-                document.getElementById('resT').innerText = data.t_score ?? '--';
-                document.getElementById('resZ').innerText = data.z_score ?? '--';
                 document.getElementById('viewport').style.display = 'none';
                 document.getElementById('dataDisplayPanel').style.display = 'flex';
                 document.getElementById('panelPatientName').innerText = '受检者：' + (formData.get('name') || '匿名患者');
@@ -485,7 +529,7 @@
             analysisGeneration++;
             if (analysisController) analysisController.abort();
             analysisController = null;
-            currentResults = { bmd: null, t_score: null, z_score: null };
+            currentResults = { bmd: null, t_score: null, z_score: null, classification: null };
             resetAIContext();
             document.getElementById('dataDisplayPanel').style.display = 'none';
             document.getElementById('viewport').style.display = 'flex';
@@ -493,6 +537,11 @@
             document.getElementById('scanLine').classList.add('hidden');
             document.getElementById('fileInput').value = '';
             for (const id of ['resBMD', 'resT', 'resZ']) document.getElementById(id).innerText = '--';
+            document.getElementById('resClass').textContent = '--';
+            SCREENING_CLASSES.forEach((_, index) => {
+                document.getElementById('resProb' + index).textContent = '--';
+                document.getElementById('resProbBar' + index).style.width = '0%';
+            });
         }
 
         async function loadHistoryPage() {
@@ -503,7 +552,7 @@
             try {
                 if (currentUser.role === 'doctor' || currentUser.role === 'admin') {
                     title.innerText = '患者管理系统';
-                    thead.innerHTML = `<tr><th class="px-6 py-4">病历号</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">性别</th><th class="px-6 py-4">年龄</th><th class="px-6 py-4">骨折史</th><th class="px-6 py-4">检查次数</th><th class="px-6 py-4">建档时间</th><th class="px-6 py-4">操作</th></tr>`;
+                    thead.innerHTML = `<tr><th class="px-6 py-4">病历号</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">性别</th><th class="px-6 py-4">年龄</th><th class="px-6 py-4">骨折史</th><th class="px-6 py-4">检查次数</th><th class="px-6 py-4">最近 BMD</th><th class="px-6 py-4">最近分类</th><th class="px-6 py-4">建档时间</th><th class="px-6 py-4">操作</th></tr>`;
                     const res = await apiFetch('/api/patients');
                     const patients = await res.json();
                     if (generation !== sessionGeneration) return;
@@ -514,22 +563,25 @@
                         <td class="px-6 py-4">${p.age ?? '--'}</td>
                         <td class="px-6 py-4">${esc(p.fracture_history) || '无'}</td>
                         <td class="px-6 py-4">${p.exam_count}</td>
+                        <td class="px-6 py-4">${p.latest_result?.bmd ?? '--'}</td>
+                        <td class="px-6 py-4">${esc(p.latest_result?.classification?.class_name) || '未记录'}</td>
                         <td class="px-6 py-4">${esc(p.created_at)}</td>
                         <td class="px-6 py-4"><button onclick="deletePatient(${p.id})" class="text-red-600 hover:underline font-bold">删除</button></td>
-                    </tr>`).join('') || '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400">暂无患者档案</td></tr>';
+                    </tr>`).join('') || '<tr><td colspan="10" class="px-6 py-10 text-center text-slate-400">暂无患者档案</td></tr>';
                 } else {
                     title.innerText = '数字化档案';
-                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score（报告/历史）</th><th class="px-6 py-4">BMD（g/cm²）</th><th class="px-6 py-4">结论</th></tr>`;
+                    thead.innerHTML = `<tr><th class="px-6 py-4">日期</th><th class="px-6 py-4">姓名</th><th class="px-6 py-4">T-Score（报告/历史）</th><th class="px-6 py-4">BMD（g/cm²）</th><th class="px-6 py-4">模型分类</th><th class="px-6 py-4">结论</th></tr>`;
                     const res = await apiFetch('/api/history');
                     const rows = await res.json();
                     if (generation !== sessionGeneration) return;
                     tbody.innerHTML = rows.map(r => `<tr>
                         <td class="px-6 py-4">${esc(r.exam_date)}</td>
                         <td class="px-6 py-4 font-bold">${esc(r.name)}</td>
-                        <td class="px-6 py-4">${r.t_score}</td>
+                        <td class="px-6 py-4">${r.t_score ?? '--'}</td>
                         <td class="px-6 py-4">${r.bmd}</td>
+                        <td class="px-6 py-4">${esc(r.classification?.class_name) || '未记录'}</td>
                         <td class="px-6 py-4">${esc(r.conclusion)}</td>
-                    </tr>`).join('') || '<tr><td colspan="5" class="px-6 py-10 text-center text-slate-400">暂无检查记录</td></tr>';
+                    </tr>`).join('') || '<tr><td colspan="6" class="px-6 py-10 text-center text-slate-400">暂无检查记录</td></tr>';
                 }
             } catch (err) {
                 if (generation === sessionGeneration && err.name !== 'AbortError' && localStorage.getItem('token')) {
@@ -604,11 +656,13 @@
                 }
             }
             // 仅使用预测接口真实返回的字段，不把页面估算的 Z-Score 发送给模型。
+            const classification = normalizedClassification(data.classification);
+            if (classification) results.classification = classification;
             if (Object.keys(results).length) {
                 latestAIResults = results;
                 document.getElementById('includeAIResults').disabled = false;
                 document.getElementById('aiContextStatus').textContent =
-                    '已收到分析数值；T值如有则来自DXA报告录入；勾选后才会发送给 DeepSeek。更换数据会清空对话。';
+                    `已收到${classification ? ' BMD 与三分类结果' : ' BMD 数值'}；选填 T 值来自 DXA 报告。勾选后将用于 DeepSeek 解读，更换影像会开始新对话。`;
             }
         }
 
@@ -782,9 +836,13 @@
             document.getElementById('rptDate').innerText = new Date().toLocaleDateString();
             document.getElementById('rptBMD').innerText = currentResults.bmd;
             document.getElementById('rptT').innerText = currentResults.t_score ?? '未录入';
+            const classification = normalizedClassification(currentResults.classification);
+            document.getElementById('rptClass').textContent = classification?.class_name || '未记录';
+            document.getElementById('rptClassScores').textContent = classification ?
+                SCREENING_CLASSES.map(name => name + ' ' + (classification.probabilities[name] * 100).toFixed(1) + '%').join('，') : '未记录';
             document.getElementById('rptSignDate').innerText = new Date().toLocaleDateString();
             
-            const status = "本报告汇总模型预测 BMD 与录入的 DXA 报告参考信息，供骨健康筛查与结果交流使用。";
+            const status = "本报告汇总回归模型预测 BMD、独立三分类模型结果，以及录入的 DXA 报告参考信息，供骨健康筛查与结果交流使用。";
             document.getElementById('rptConclusion').innerText = status;
 
             const element = document.getElementById('reportTemplate');

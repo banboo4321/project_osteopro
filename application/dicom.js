@@ -128,11 +128,7 @@ function renderDicomTask(task, generation) {
             document.getElementById(id).value = values[field] ?? '';
         }
         const result = task.result;
-        currentResults = {bmd: result.bmd, t_score: result.t_score ?? null, z_score: null};
-        setAIResults(result);
-        document.getElementById('resBMD').textContent = result.bmd;
-        document.getElementById('resT').textContent = result.t_score ?? '--';
-        document.getElementById('resZ').textContent = '--';
+        applyScreeningResult(result);
         document.getElementById('resInputKind').textContent = '原始 DICOM';
         document.getElementById('resQuality').textContent = 'T10–T12 已通过自动质控';
         document.getElementById('viewport').style.display = 'none';
@@ -189,3 +185,7 @@ async function retryDicomTask(selectSeries) {
         if (generation === dicomViewGeneration && error.name !== 'AbortError') dicomMessage(error.message);
     }
 }
+
+window.addEventListener('load', () => {
+    if (localStorage.getItem('token')) refreshDicomTasks();
+});

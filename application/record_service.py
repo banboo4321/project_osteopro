@@ -1,5 +1,7 @@
 """Shared prediction archive for NPY and DICOM workflows."""
 import math
+import json
+from classification_payload import validate_classification
 from database import Patient, Examination, Result, SessionLocal
 
 
@@ -22,7 +24,24 @@ def patient_fields(values):
                 fracture_history=field('history', 20, '无'), dxa_t_score=score)
 
 
-def archive_prediction(bmd, filenames, operator, fields):
+def result_classification(result):
+    raw = result.classification_json
+    if not raw:
+        return None
+    try:
+        return validate_classification(json.loads(raw))
+    except (ValueError, TypeError):
+        return None
+
+
+def archive_prediction(prediction, filenames, operator, fields):
+    # Numeric values keep compatibility with historical BMD-only callers.
+    classification = None
+    if isinstance(prediction, dict):
+        bmd = prediction['bmd']
+        classification = validate_classification(prediction.get('classification'))
+    else:
+        bmd = prediction
     if not math.isfinite(bmd):
         raise ValueError('模型返回了非有限数值。')
     session = SessionLocal()
@@ -37,13 +56,14 @@ def archive_prediction(bmd, filenames, operator, fields):
         session.add(examination)
         session.flush()
         score = fields.get('dxa_t_score')
-        conclusion = 'BMD 预测已完成' + ('（DXA 报告录入）' if score is not None else '（未录入 T 值）')
+        conclusion = ('BMD 与三分类预测已完成：' + classification['class_name'] if classification else 'BMD 预测已完成')
         session.add(Result(examination_id=examination.id, bmd=round(bmd, 2),
-                           t_score=score, z_score=None, conclusion=conclusion))
+                           t_score=score, z_score=None, conclusion=conclusion,
+                           classification_json=json.dumps(classification, ensure_ascii=False, allow_nan=False) if classification else None))
         result = dict(success=True, bmd=round(bmd, 2), bmd_unit='g/cm²',
                       t_score=score, t_score_is_estimate=False,
                       t_score_source='DXA 报告录入' if score is not None else None,
-                      z_score=None, conclusion=conclusion,
+                      z_score=None, conclusion=conclusion, classification=classification,
                       examination_id=examination.id, patient_id=patient.id)
         session.commit()
         return result

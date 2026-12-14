@@ -1,7 +1,7 @@
 import os
 from datetime import datetime
 
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, create_engine
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text, create_engine
 from sqlalchemy.orm import declarative_base, relationship, sessionmaker
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -61,6 +61,7 @@ class Result(Base):
     t_score = Column(Float, nullable=True)
     z_score = Column(Float, nullable=True)
     conclusion = Column(String(50), default='')
+    classification_json = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
     examination = relationship('Examination', back_populates='results')
@@ -87,6 +88,8 @@ def init_db():
         connection.exec_driver_sql('BEGIN IMMEDIATE')
         Base.metadata.create_all(connection)
         columns = connection.exec_driver_sql('PRAGMA table_info(results)').mappings().all()
+        if not any(column['name'] == 'classification_json' for column in columns):
+            connection.exec_driver_sql('ALTER TABLE results ADD COLUMN classification_json TEXT')
         if any(column['name'] in ('t_score', 'z_score') and column['notnull'] for column in columns):
             connection.exec_driver_sql('ALTER TABLE results RENAME TO results_before_nullable_scores')
             Result.__table__.create(connection)

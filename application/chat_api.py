@@ -6,6 +6,7 @@ import os
 
 import requests
 from flask import Blueprint, g, jsonify, request
+from classification_payload import validate_classification
 
 chat_bp = Blueprint("deepseek_chat", __name__)
 
@@ -20,6 +21,7 @@ MODE_INSTRUCTIONS = {
 
 SYSTEM_PROMPT = """你是 OsteoPro 网页中的中文骨健康问答助手。
 本项目的 bmd 为模型预测数值，单位 g/cm²；可选 t_score 由用户从既有 DXA 报告录入。保留两者各自来源，不将预测值称为实测值；不提供真实 Z 值。
+classification 为独立三分类模型的输出，三类为正常、骨量减少、骨质疏松；其得分是模型输出，不是患者未来骨折概率，也不是从本次 BMD 或 T 值计算出的类别。
 围绕用户问题回答；不足以判断时说明缺少什么，不要编造数据或检查发现。
 当前接口仅提供文字与可选的数值，未向你提供 CT 图像，不能声称已经阅片，
 不能编造椎体形态、骨折、微结构、有限元模拟、风险百分比或指南出处。
@@ -56,14 +58,18 @@ def validate_payload(body):
     context = body.get("context")
     if context is not None:
         if not isinstance(context, dict) or not context:
-            raise ValueError("context 必须是非空数值对象或 null。")
-        if set(context) - {"bmd", "t_score"}:
-            raise ValueError("仅允许附带 bmd、t_score 数值。")
-        for value in context.values():
+            raise ValueError("context 必须是非空结果对象或 null。")
+        if set(context) - {"bmd", "t_score", "classification"}:
+            raise ValueError("仅允许附带 bmd、t_score 与 classification。")
+        context = dict(context)
+        for key in (key for key in ('bmd', 't_score') if key in context):
+            value = context[key]
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ValueError("检查结果必须是有限数值。")
             if abs(value) > 100000 or not math.isfinite(value):
                 raise ValueError("检查结果数值无效。")
+        if 'classification' in context:
+            context['classification'] = validate_classification(context['classification'], include_metadata=False)
     return mode, messages, context
 
 
@@ -85,7 +91,7 @@ def chat():
     prompt = SYSTEM_PROMPT + "\n当前模块：" + MODE_INSTRUCTIONS[mode]
     prompt += "\n表达风格：" + ("面向医务人员。" if audience == "doctor" else "面向普通用户，少用术语。")
     if context:
-        prompt += "\n用户选择附带的数值（bmd 为模型预测，单位 g/cm²；t_score 如有则来自 DXA 报告录入）："
+        prompt += "\n用户选择附带的结果（bmd 为回归预测，单位 g/cm²；classification 为三分类预测；t_score 如有则来自 DXA 报告录入）："
         prompt += json.dumps(context, ensure_ascii=False, allow_nan=False)
     else:
         prompt += "\n未附带检查结果。不要假定用户有某项检查结果。"
