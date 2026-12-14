@@ -25,8 +25,9 @@ project01/
 │   ├── web_worker.py         # 网页单病例处理与 NPY 导出
 │   ├── scripts/              # 批处理、审核、交付脚本
 │   └── tests/
-├── classification/           # 骨质疏松分类实验（迁移学习）
-│   └── transfer_1_6/         # 3D ResNet 二分类 + Focal Loss，T10–T12
+├── classification/           # 当前三分类模型与早期分类实验
+│   ├── three_class/          # 当前三分类主线：训练、评估、推理与已训练权重
+│   └── transfer_1_6/         # 早期二分类迁移学习实验存档
 ├── regression/               # BMD 回归实验
 │   ├── baseline_cnn/         # 纯 3D ResNet 基线（独立包 bmd_regression，含详细 README）
 │   ├── environment/          # 冻结的环境依赖清单
@@ -70,16 +71,20 @@ python ct_pipeline.py test
 
 配置文件 `configs/full.template.json` 为全量运行模板，`enabled` 默认关闭，需按实际数据路径与信息说明书授权后启用。`scripts/` 下另提供全量批处理、失败审核、交付导出与报告生成等脚本。
 
-### 2. classification — 椎体异常分类（迁移学习）
+### 2. classification — 骨密度报告三分类
 
-`transfer_1_6/`：3D ResNet 二分类（正常 / 异常），使用 Focal Loss 处理难样本。输入为 T10–T12 三个椎体的 `.npy` 块，标签由 CSV 中的平均 CT 值阈值（> -1.0 判为正常）生成。
+当前主线为 [three_class/](classification/three_class/README.md)，直接使用整理后的报告类别：正常、骨量减少、骨质疏松。模型采用共享三维残差编码器与 GroupNorm，读取 T10–T12 的 HU 数组，输出三类得分。
+
+已在 RTX 3080 Ti 上完成两种标签策略、三个随机种子的六次训练。两种策略共用固定验证集和测试集；最终保留确认标签方案的 seed3407、epoch37 权重。42 例独立测试的准确率为 **83.33%**、均衡准确率 **78.20%**、macro F1 **0.7838**、macro OVR AUC **0.9371**。骨质疏松类测试支持数为 5，召回率为 60%；完整分类报告及混淆矩阵见模块报告。
+
+三分类提供独立推理入口，可读取 CT 数据处理导出的数组：
 
 ```bash
-cd classification/transfer_1_6
-python train-1.py     # 训练，输出分类资产（含预测、标签、训练曲线）
-python paint.py       # ROC / 混淆矩阵 / Loss 曲线图
-python paint2.py      # 高级评估指标图
+cd classification/three_class
+python predict.py --checkpoint assets/best_cls_model.pth --t10 /path/T10_patch.npy --t11 /path/T11_patch.npy --t12 /path/T12_patch.npy
 ```
+
+训练代码、配对实验脚本、模型说明和聚合指标随模块提供，真实标签和逐患者记录作为私有训练资料保留。`transfer_1_6/` 保存早期二分类迁移学习版本。
 
 ### 3. regression — BMD 回归
 
@@ -141,7 +146,7 @@ Flask 提供工作站页面、登录、患者档案、影像推理和 DeepSeek �
 
 ## 注意事项
 
-- **数据与权重不在仓库中**：原始 DICOM、标签 Excel、训练好的模型权重（如 `best_model.pth`）均为外部资产，需自行准备或按内部流程获取。
+- **外部数据与模型资产**：原始 DICOM、真实标签和 BMD 回归权重 `application/best_model.pth` 由本地准备。当前三分类的选定权重和模型说明位于 `classification/three_class/assets/`。
 - 全量流水线运行前需按信息说明书完成授权确认（`full.template.json` 中 `scope` / `information_sheet` 字段）。
 - `test.txt` 为占位测试文件，无实际用途。
 - 仓库仅包含代码与实验协议；医学结论须经临床审核（流水线输出状态 `processing_complete_pending_medical_review`）。

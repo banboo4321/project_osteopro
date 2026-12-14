@@ -1,0 +1,6 @@
+# Keep the AutoDL image's CUDA PyTorch 2.5.1. Do not install a CPU torch here.
+numpy>=1.26,<3
+pandas>=2.2,<3
+openpyxl>=3.1,<4
+scikit-learn>=1.5,<2
+matplotlib>=3.8,<4

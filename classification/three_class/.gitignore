@@ -1,0 +1,17 @@
+__pycache__/
+.pytest_cache/
+.venv/
+labels/*
+!labels/README.md
+manifests/
+runs/
+*.pth
+*.pt
+*.npy
+*.npz
+*.xlsx
+*.zip
+*.log
+
+!labels/labels.example.csv
+!assets/best_cls_model.pth

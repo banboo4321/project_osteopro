@@ -1,0 +1,67 @@
+{
+  "split": "test",
+  "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682",
+  "manifest_sha256": "5179b9a76f10d20516db18936088b2eef89bb9a76d0b1fbed0b362631f0c8ad6",
+  "selected_epoch": 37,
+  "loss": 0.5113249279203869,
+  "classes": [
+    "正常",
+    "骨量减少",
+    "骨质疏松"
+  ],
+  "patients": 42,
+  "accuracy": 0.8333333333333334,
+  "balanced_accuracy": 0.782010582010582,
+  "macro_f1": 0.7837708504238448,
+  "auc_macro_ovr": 0.9371483573864525,
+  "confusion_matrix": [
+    [
+      24,
+      4,
+      0
+    ],
+    [
+      1,
+      8,
+      0
+    ],
+    [
+      0,
+      2,
+      3
+    ]
+  ],
+  "classification_report": {
+    "正常": {
+      "precision": 0.96,
+      "recall": 0.8571428571428571,
+      "f1-score": 0.9056603773584906,
+      "support": 28.0
+    },
+    "骨量减少": {
+      "precision": 0.5714285714285714,
+      "recall": 0.8888888888888888,
+      "f1-score": 0.6956521739130435,
+      "support": 9.0
+    },
+    "骨质疏松": {
+      "precision": 1.0,
+      "recall": 0.6,
+      "f1-score": 0.75,
+      "support": 5.0
+    },
+    "accuracy": 0.8333333333333334,
+    "macro avg": {
+      "precision": 0.8438095238095237,
+      "recall": 0.782010582010582,
+      "f1-score": 0.7837708504238448,
+      "support": 42.0
+    },
+    "weighted avg": {
+      "precision": 0.8814965986394557,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8421276221727412,
+      "support": 42.0
+    }
+  }
+}

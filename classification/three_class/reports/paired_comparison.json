@@ -1,0 +1,202 @@
+{
+  "arm_validation_statistics": {
+    "clean": {
+      "accuracy": {
+        "mean": 0.8095238095238095,
+        "std": 0.047619047619047616
+      },
+      "balanced_accuracy": {
+        "mean": 0.8293650793650793,
+        "std": 0.023809523809523836
+      },
+      "macro_f1": {
+        "mean": 0.7933265320612712,
+        "std": 0.03447289113501913
+      },
+      "auc_macro_ovr": {
+        "mean": 0.9062202173313285,
+        "std": 0.008057290776140614
+      }
+    },
+    "all_train": {
+      "accuracy": {
+        "mean": 0.8492063492063492,
+        "std": 0.027492869961410718
+      },
+      "balanced_accuracy": {
+        "mean": 0.8492063492063493,
+        "std": 0.03766939382512742
+      },
+      "macro_f1": {
+        "mean": 0.8295194561964427,
+        "std": 0.04590169430950249
+      },
+      "auc_macro_ovr": {
+        "mean": 0.9033972026035518,
+        "std": 0.03151776617366228
+      }
+    }
+  },
+  "all_minus_clean_balanced_accuracy": 0.019841269841269993,
+  "all_minus_clean_macro_f1": 0.0361929241351715,
+  "paired_balanced_accuracy_gains": [
+    0.08465608465608487,
+    0.011904761904761862,
+    -0.03703703703703698
+  ],
+  "selection_rule": "Choose all_train only if mean validation balanced accuracy improves >= 0.03 and mean macro F1 does not decrease; otherwise keep clean. Within arm choose highest validation balanced accuracy, then lower validation CE, then lower seed.",
+  "selected_test_metrics": {
+    "split": "test",
+    "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682",
+    "manifest_sha256": "5179b9a76f10d20516db18936088b2eef89bb9a76d0b1fbed0b362631f0c8ad6",
+    "selected_epoch": 37,
+    "loss": 0.5113249279203869,
+    "classes": [
+      "正常",
+      "骨量减少",
+      "骨质疏松"
+    ],
+    "patients": 42,
+    "accuracy": 0.8333333333333334,
+    "balanced_accuracy": 0.782010582010582,
+    "macro_f1": 0.7837708504238448,
+    "auc_macro_ovr": 0.9371483573864525,
+    "confusion_matrix": [
+      [
+        24,
+        4,
+        0
+      ],
+      [
+        1,
+        8,
+        0
+      ],
+      [
+        0,
+        2,
+        3
+      ]
+    ],
+    "classification_report": {
+      "正常": {
+        "precision": 0.96,
+        "recall": 0.8571428571428571,
+        "f1-score": 0.9056603773584906,
+        "support": 28.0
+      },
+      "骨量减少": {
+        "precision": 0.5714285714285714,
+        "recall": 0.8888888888888888,
+        "f1-score": 0.6956521739130435,
+        "support": 9.0
+      },
+      "骨质疏松": {
+        "precision": 1.0,
+        "recall": 0.6,
+        "f1-score": 0.75,
+        "support": 5.0
+      },
+      "accuracy": 0.8333333333333334,
+      "macro avg": {
+        "precision": 0.8438095238095237,
+        "recall": 0.782010582010582,
+        "f1-score": 0.7837708504238448,
+        "support": 42.0
+      },
+      "weighted avg": {
+        "precision": 0.8814965986394557,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.8421276221727412,
+        "support": 42.0
+      }
+    }
+  },
+  "test_policy": "Only the validation-selected checkpoint evaluated; test did not participate in selection.",
+  "selected": {
+    "arm": "clean",
+    "seed": 3407,
+    "best_epoch": 37,
+    "completed_epochs": 52,
+    "val_loss": 0.47094145275297616,
+    "accuracy": 0.8571428571428571,
+    "balanced_accuracy": 0.8531746031746031,
+    "macro_f1": 0.8282828282828283,
+    "auc_macro_ovr": 0.9012327417089322,
+    "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682"
+  },
+  "validation_runs": [
+    {
+      "arm": "clean",
+      "seed": 42,
+      "best_epoch": 20,
+      "completed_epochs": 35,
+      "val_loss": 0.5719459170386905,
+      "accuracy": 0.7619047619047619,
+      "balanced_accuracy": 0.8055555555555555,
+      "macro_f1": 0.7593582887700534,
+      "auc_macro_ovr": 0.9019122090550663,
+      "checkpoint_sha256": "c4564bb06b58869a9d892efdcb17c349d331878eff47d9958e087487df8c9b90"
+    },
+    {
+      "arm": "all_train",
+      "seed": 42,
+      "best_epoch": 20,
+      "completed_epochs": 35,
+      "val_loss": 0.5162382579985119,
+      "accuracy": 0.8809523809523809,
+      "balanced_accuracy": 0.8902116402116403,
+      "macro_f1": 0.8819776714513555,
+      "auc_macro_ovr": 0.9301404063308825,
+      "checkpoint_sha256": "2d58b2dce33da9b3096348cb27a0b1b53d1f89ce088bb94cf910fdd3056cf937"
+    },
+    {
+      "arm": "clean",
+      "seed": 2026,
+      "best_epoch": 12,
+      "completed_epochs": 27,
+      "val_loss": 0.5280427478608631,
+      "accuracy": 0.8095238095238095,
+      "balanced_accuracy": 0.8293650793650794,
+      "macro_f1": 0.7923384791309319,
+      "auc_macro_ovr": 0.915515701229987,
+      "checkpoint_sha256": "a6f8fa9e5ba300a2138f8b7487cad67a93e85d03b3afba65bb80ac7f9435e875"
+    },
+    {
+      "arm": "all_train",
+      "seed": 2026,
+      "best_epoch": 17,
+      "completed_epochs": 32,
+      "val_loss": 0.4562937418619792,
+      "accuracy": 0.8333333333333334,
+      "balanced_accuracy": 0.8412698412698413,
+      "macro_f1": 0.8098529151160729,
+      "auc_macro_ovr": 0.9114024661643709,
+      "checkpoint_sha256": "7ba20c4e4342854b70f99a587dc61a0fb45d297128010ffa1dc0bce9e61352b2"
+    },
+    {
+      "arm": "clean",
+      "seed": 3407,
+      "best_epoch": 37,
+      "completed_epochs": 52,
+      "val_loss": 0.47094145275297616,
+      "accuracy": 0.8571428571428571,
+      "balanced_accuracy": 0.8531746031746031,
+      "macro_f1": 0.8282828282828283,
+      "auc_macro_ovr": 0.9012327417089322,
+      "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682"
+    },
+    {
+      "arm": "all_train",
+      "seed": 3407,
+      "best_epoch": 40,
+      "completed_epochs": 55,
+      "val_loss": 0.5292096819196429,
+      "accuracy": 0.8333333333333334,
+      "balanced_accuracy": 0.8161375661375662,
+      "macro_f1": 0.7967277820218998,
+      "auc_macro_ovr": 0.8686487353154021,
+      "checkpoint_sha256": "f5dbaa1a06808dbc7a91859c46f5bcd4e34d7953e8bd1e729da370c4123c7fbf"
+    }
+  ]
+}

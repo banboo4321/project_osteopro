@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "classes": [
+    "正常",
+    "骨量减少",
+    "骨质疏松"
+  ],
+  "labels_file": "labels/labels_clean.csv",
+  "manifest": "manifests/split.csv",
+  "seed": 42,
+  "split": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "input": {
+    "vertebrae": [
+      "T10",
+      "T11",
+      "T12"
+    ],
+    "shape_dhw": [
+      64,
+      96,
+      96
+    ],
+    "normalization": "hu_window",
+    "hu_window": [
+      -1000.0,
+      2000.0
+    ],
+    "npz_key": "hu"
+  },
+  "model": {
+    "name": "shared_resnet3d_gn",
+    "base_channels": 16,
+    "dropout": 0.35
+  },
+  "training": {
+    "epochs": 80,
+    "batch_size": 8,
+    "accumulation_steps": 1,
+    "num_workers": 4,
+    "amp": true,
+    "learning_rate": 0.0003,
+    "weight_decay": 0.0001,
+    "patience": 15,
+    "class_weight": true,
+    "augment": true,
+    "gradient_clip": 5.0
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "format_version": 1,
+  "classes": [
+    "正常",
+    "骨量减少",
+    "骨质疏松"
+  ],
+  "input": {
+    "vertebrae": [
+      "T10",
+      "T11",
+      "T12"
+    ],
+    "shape_dhw": [
+      64,
+      96,
+      96
+    ],
+    "normalization": "hu_window",
+    "hu_window": [
+      -1000.0,
+      2000.0
+    ],
+    "npz_key": "hu"
+  },
+  "model": {
+    "name": "shared_resnet3d_gn",
+    "base_channels": 16,
+    "dropout": 0.35
+  },
+  "selected_epoch": 37,
+  "checkpoint_sha256": "b9e7b6da64083c1f4720c7bbf5a129308c4d0c930442e3f3169023f6f6a08682",
+  "manifest_sha256": "5179b9a76f10d20516db18936088b2eef89bb9a76d0b1fbed0b362631f0c8ad6"
+}
