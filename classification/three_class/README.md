@@ -36,23 +36,21 @@ python predict.py --checkpoint assets/best_cls_model.pth --t10 input/T10_patch.n
 
 选定模型在独立测试集 42 名患者上：准确率 **83.33%**、Balanced accuracy **78.20%**、Macro F1 **0.7838**、宏平均一对其余 AUC **0.9371**。骨质疏松 5 例识别 3 例，召回率 60.00%；其余 2 例预测为骨量减少。
 
-完整对照、各类召回和模型校验值见 [结果说明](RESULT_SUMMARY.md)。[中文图表说明](reports/figures_zh/图表说明.md) 包含数量／归一化混淆矩阵、三类 ROC/AUC、核心指标、样本数量、各类别性能及两方案验证对比共 7 组图，每组提供 PNG 和 SVG，以及对应聚合 CSV。
-
-英文简洁版图表提供 600 dpi PNG、PDF、SVG，见 [图表目录](reports/figures_paper/README.md)。在本目录运行 `python plot_paper_figures.py` 即可由已保存的聚合 CSV 重绘两张图。
+完整对照、各类召回和模型校验值见 [结果说明](RESULT_SUMMARY.md)。[英文图表目录](reports/figures_paper/README.md) 包含混淆矩阵、三类 ROC/AUC、核心指标、样本数量、各类别性能及两方案验证对比，共 6 组图，统一提供 600 dpi PNG、PDF、SVG。
 
 ![独立测试混淆矩阵](reports/figures_paper/confusion_matrix.png)
 
 ![独立测试 ROC/AUC](reports/figures_paper/roc_auc.png)
 
-![各类别性能](reports/figures_zh/05_独立测试_各类别性能条形图.png)
+![各类别性能](reports/figures_paper/class_performance.png)
 
-重新绘图使用已保存的私有测试概率表和实验记录，不重新选择模型：
+在本目录运行统一绘图入口，由已保存的 [聚合 CSV](reports/plot_data/README.md) 重绘全部 6 组图：
 
 ```bash
-python visualize_results.py --predictions private/predictions.csv --metrics private/test_metrics.json --suite private/suite_summary.json --output reports/figures_zh
+python plot_paper_figures.py
 ```
 
-安装本目录依赖后可运行。中文字体默认自动查找微软雅黑／黑体／Noto CJK；也可用 `--font /path/to/font.ttc` 指定字体。输出只包含聚合统计与 ROC 点。
+绘图仅需 NumPy 和 Matplotlib，使用自带英文字体；`--data-dir` 与 `--output` 可指定输入和输出目录。脚本核对混淆矩阵、各类指标、总体指标和 ROC AUC 后绘图。验证集对比的误差线为 3 个种子的样本标准差。
 
 ## 训练与复现
 

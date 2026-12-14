@@ -49,7 +49,7 @@ clean 使用 195 名已确认标签患者训练；all_train 在同一训练集�
 
 混淆矩阵行为真实类别、列为预测类别；顺序均为正常、骨量减少、骨质疏松。ROC 图见 [三类 OVR ROC](reports/figures_paper/roc_auc.png)，[英文图表目录](reports/figures_paper/README.md) 提供 PNG、PDF、SVG。
 
-另外提供 [核心指标条形图](reports/figures_zh/03_独立测试_核心指标条形图.png)、[样本与识别数量](reports/figures_zh/04_独立测试_样本与正确识别数量.png)、[各类别性能](reports/figures_zh/05_独立测试_各类别性能条形图.png) 和 [两种标签方案验证对比](reports/figures_zh/06_验证集_两种标签方案对比.png)。完整格式、计算口径与可复现数据说明见 [图表说明](reports/figures_zh/图表说明.md)。
+另外提供 [核心指标条形图](reports/figures_paper/overall_metrics.png)、[样本与识别数量](reports/figures_paper/class_counts.png)、[各类别性能](reports/figures_paper/class_performance.png) 和 [两种标签方案验证对比](reports/figures_paper/validation_comparison.png)。英文图表及复现方式见 [图表说明](reports/figures_paper/README.md)，绘图数据保存在 `reports/plot_data/`。
 
 ## 模型资产
 

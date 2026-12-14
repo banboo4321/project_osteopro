@@ -1,9 +1,10 @@
-"""Plot concise English confusion-matrix and three-class ROC figures.
+"""Plot six concise English classification evaluation figures.
 
 Uses the saved aggregate CSVs; no retraining or patient identifiers are needed.
 """
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -14,7 +15,10 @@ from matplotlib.ticker import MaxNLocator
 import numpy as np
 
 
-NAMES = {'正常': 'Normal', '骨量减少': 'Osteopenia', '骨质疏松': 'Osteoporosis'}
+CLASSES = ['Normal', 'Osteopenia', 'Osteoporosis']
+METRICS = ['accuracy', 'balanced_accuracy', 'macro_f1', 'auc_macro_ovr']
+METRIC_LABELS = ['Accuracy', 'Balanced\naccuracy', 'Macro F1', 'Macro AUC']
+COLORS = ['#1f77b4', '#ff7f0e', '#2ca02c']
 BASE = Path(__file__).resolve().parent
 
 
@@ -25,8 +29,21 @@ def read_csv(path):
 
 def save(fig, output, name):
     for extension in ('png', 'svg', 'pdf'):
-        fig.savefig(output / f'{name}.{extension}', dpi=600, bbox_inches='tight', pad_inches=.06)
+        path = output / f'{name}.{extension}'
+        fig.savefig(path, dpi=600, bbox_inches='tight', pad_inches=.06)
+        if extension == 'svg':
+            path.write_text('\n'.join(line.rstrip() for line in path.read_text(encoding='utf-8').splitlines()) + '\n', encoding='utf-8')
     plt.close(fig)
+
+
+def bar_axes(ax, title, ylabel='Score', maximum=1.):
+    ax.set(title=title, ylabel=ylabel, ylim=(0, maximum))
+    ax.grid(axis='y', color='#dddddd', linewidth=.6, alpha=.6)
+    ax.set_axisbelow(True)
+    if ylabel == 'Score':
+        ax.set_yticks(np.linspace(0, 1, 6))
+    else:
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
 
 
 def plot(data_dir, output):
@@ -41,11 +58,10 @@ def plot(data_dir, output):
         'savefig.facecolor': 'white', 'pdf.fonttype': 42, 'ps.fonttype': 42,
         'svg.fonttype': 'path',
     })
-    labels = list(NAMES)
-    rows = read_csv(data_dir / '独立测试_混淆矩阵数据.csv')
-    if [row['真实类别'] for row in rows] != labels:
+    rows = read_csv(data_dir / 'confusion_matrix.csv')
+    if [row['true_class'] for row in rows] != CLASSES:
         raise ValueError('Unexpected confusion-matrix class order.')
-    matrix = np.array([[int(row[label]) for label in labels] for row in rows])
+    matrix = np.array([[int(row[label]) for label in CLASSES] for row in rows])
     if matrix.shape != (3, 3) or (matrix < 0).any() or matrix.sum() == 0:
         raise ValueError('Invalid three-class confusion matrix.')
 
@@ -54,7 +70,7 @@ def plot(data_dir, output):
     im = ax.imshow(matrix, cmap='Blues', vmin=0, vmax=int(matrix.max()))
     ax.set(title='Confusion Matrix', xlabel='Predicted Label', ylabel='True Label',
            xticks=np.arange(3), yticks=np.arange(3),
-           xticklabels=list(NAMES.values()), yticklabels=list(NAMES.values()))
+           xticklabels=CLASSES, yticklabels=CLASSES)
     ax.tick_params(axis='both', length=0, pad=6)
     ax.tick_params(axis='y', labelrotation=90)
     for tick in ax.get_yticklabels():
@@ -71,12 +87,14 @@ def plot(data_dir, output):
     colorbar.outline.set_visible(False)
     save(fig, output, 'confusion_matrix')
 
-    roc_rows = read_csv(data_dir / '独立测试_ROC绘图点.csv')
-    class_metrics = read_csv(data_dir / '独立测试_各类别指标.csv')
-    saved_auc = {row['类别']: float(row['auc_ovr']) for row in class_metrics}
+    roc_rows = read_csv(data_dir / 'roc_points.csv')
+    class_metrics = read_csv(data_dir / 'class_metrics.csv')
+    if [row['class_name'] for row in class_metrics] != CLASSES:
+        raise ValueError('Unexpected class-metrics order.')
+    saved_auc = {row['class_name']: float(row['auc_ovr']) for row in class_metrics}
     fig, ax = plt.subplots(figsize=(6.4, 4.8), layout='constrained')
     aucs = {}
-    for label, color in zip(labels, ('#1f77b4', '#ff7f0e', '#2ca02c')):
+    for label, color in zip(CLASSES, COLORS):
         points = [row for row in roc_rows if row['class_name'] == label]
         x = np.array([float(row['fpr']) for row in points])
         y = np.array([float(row['tpr']) for row in points])
@@ -88,8 +106,8 @@ def plot(data_dir, output):
         score = float(np.sum(np.diff(x) * (y[:-1] + y[1:]) / 2))
         if not np.isclose(score, saved_auc[label], atol=1e-12, rtol=0):
             raise ValueError(f'ROC AUC disagrees with saved metrics for {label}.')
-        aucs[NAMES[label]] = score
-        ax.plot(x, y, color=color, label=f'{NAMES[label]} (AUC = {score:.3f})')
+        aucs[label] = score
+        ax.plot(x, y, color=color, label=f'{label} (AUC = {score:.3f})')
     ax.plot([0, 1], [0, 1], '--', color='navy', linewidth=1.3)
     ax.set(title='Receiver Operating Characteristic',
            xlabel='False Positive Rate (1-Specificity)',
@@ -101,11 +119,95 @@ def plot(data_dir, output):
     ax.legend(loc='lower right', frameon=True, fancybox=False,
               edgecolor='#cccccc', framealpha=1)
     save(fig, output, 'roc_auc')
+
+    # Validate the bar heights against counts and the saved final-test metrics.
+    support = matrix.sum(axis=1)
+    correct = matrix.diagonal()
+    if (support == 0).any():
+        raise ValueError('Each class must contain test patients.')
+    precision = np.divide(correct, matrix.sum(axis=0),
+                          out=np.zeros(3, dtype=float), where=matrix.sum(axis=0) > 0)
+    recall = correct / support
+    f1 = np.divide(2 * precision * recall, precision + recall,
+                   out=np.zeros(3, dtype=float), where=precision + recall > 0)
+    for index, row in enumerate(class_metrics):
+        if int(row['support']) != support[index] or int(row['correct']) != correct[index]:
+            raise ValueError('Class counts disagree with the confusion matrix.')
+        for key, values in [('precision', precision), ('recall', recall), ('f1', f1)]:
+            if not np.isclose(float(row[key]), values[index], atol=1e-12, rtol=0):
+                raise ValueError(f'Class {key} disagrees with the confusion matrix.')
+    overall = dict(accuracy=float(correct.sum() / support.sum()),
+                   balanced_accuracy=float(recall.mean()), macro_f1=float(f1.mean()),
+                   auc_macro_ovr=float(np.mean(list(aucs.values()))))
+    saved_overall = read_csv(data_dir / 'overall_metrics.csv')
+    if [row['metric'] for row in saved_overall] != METRICS:
+        raise ValueError('Unexpected overall-metrics order.')
+    for row in saved_overall:
+        if (int(row['patients']) != matrix.sum()
+                or not np.isclose(float(row['value']), overall[row['metric']], atol=1e-12, rtol=0)):
+            raise ValueError('Overall metrics disagree with the saved test results.')
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.8), layout='constrained')
+    ax.bar(np.arange(4), [overall[key] for key in METRICS], width=.6, color=COLORS[0])
+    ax.set_xticks(np.arange(4), METRIC_LABELS)
+    bar_axes(ax, 'Overall Performance')
+    save(fig, output, 'overall_metrics')
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.8), layout='constrained')
+    x, width = np.arange(3), .34
+    ax.bar(x - width / 2, support, width, color='#b8c4ce', label='Total')
+    ax.bar(x + width / 2, correct, width, color=COLORS[0], label='Correct')
+    ax.set_xticks(x, CLASSES)
+    bar_axes(ax, 'Class Counts',
+             ylabel='Number of Patients', maximum=float(support.max() * 1.2))
+    ax.legend(loc='upper right', frameon=True, fancybox=False, edgecolor='#cccccc')
+    save(fig, output, 'class_counts')
+
+    fig, ax = plt.subplots(figsize=(6.4, 4.8), layout='constrained')
+    width = .24
+    for offset, values, name, color in zip((-1, 0, 1), (precision, recall, f1),
+                                         ('Precision', 'Recall', 'F1-score'), COLORS):
+        ax.bar(x + offset * width, values, width, color=color, label=name)
+    ax.set_xticks(x, CLASSES)
+    bar_axes(ax, 'Per-Class Performance', maximum=1.15)
+    ax.legend(loc='upper center', ncol=3, frameon=True, fancybox=False, edgecolor='#cccccc')
+    save(fig, output, 'class_performance')
+
+    validation_rows = read_csv(data_dir / 'validation_comparison.csv')
+    validation = {(row['strategy'], row['metric']): row for row in validation_rows}
+    if len(validation) != 8:
+        raise ValueError('Expected four validation metrics for two strategies.')
+    fig, ax = plt.subplots(figsize=(6.4, 4.8), layout='constrained')
+    x, width = np.arange(4), .34
+    validation_summary = {}
+    for offset, strategy, name, color in [(-.5, 'clean', 'Confirmed labels', COLORS[0]),
+                                          (.5, 'all_train', 'Expanded labels', '#b8c4ce')]:
+        values, deviations = [], []
+        for metric in METRICS:
+            row = validation[strategy, metric]
+            value, deviation = float(row['mean']), float(row['sample_std'])
+            if not (np.isfinite(value) and 0 <= value <= 1 and np.isfinite(deviation) and deviation >= 0):
+                raise ValueError('Invalid validation mean or standard deviation.')
+            values.append(value)
+            deviations.append(deviation)
+        ax.bar(x + offset * width, values, width, yerr=deviations, color=color,
+               label=name, capsize=3, error_kw={'elinewidth': .8, 'capthick': .8})
+        validation_summary[strategy] = dict(zip(METRICS, values))
+    ax.set_xticks(x, METRIC_LABELS)
+    bar_axes(ax, 'Validation Performance', maximum=1.15)
+    ax.legend(loc='upper center', ncol=2, frameon=True, fancybox=False, edgecolor='#cccccc')
+    save(fig, output, 'validation_comparison')
+
     summary = {
-        'patients': int(matrix.sum()), 'class_order': list(NAMES.values()),
+        'patients': int(matrix.sum()), 'class_order': CLASSES,
         'confusion_matrix': matrix.tolist(), 'class_auc_ovr': aucs,
         'macro_auc_ovr': float(np.mean(list(aucs.values()))),
-        'source': 'Frozen independent test aggregate CSVs',
+        'test_metrics': overall, 'validation_means': validation_summary,
+        'source': 'Frozen independent test results and paired validation aggregates',
+        'source_files_sha256': {file.name: hashlib.sha256(file.read_bytes()).hexdigest()
+                                for file in sorted(data_dir.glob('*.csv'))},
+        'figures': ['confusion_matrix', 'roc_auc', 'overall_metrics', 'class_counts',
+                    'class_performance', 'validation_comparison'],
         'formats': ['600-dpi PNG', 'SVG', 'PDF'],
     }
     (output / 'plot_summary.json').write_text(json.dumps(summary, indent=2), encoding='utf-8')
@@ -114,7 +216,7 @@ def plot(data_dir, output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--data-dir', type=Path, default=BASE / 'reports' / 'figures_zh')
+    parser.add_argument('--data-dir', type=Path, default=BASE / 'reports' / 'plot_data')
     parser.add_argument('--output', type=Path, default=BASE / 'reports' / 'figures_paper')
     args = parser.parse_args()
     plot(args.data_dir, args.output)

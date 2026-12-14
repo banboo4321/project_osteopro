@@ -86,7 +86,7 @@ cd classification/three_class
 python predict.py --checkpoint assets/best_cls_model.pth --t10 /path/T10_patch.npy --t11 /path/T11_patch.npy --t12 /path/T12_patch.npy
 ```
 
-训练代码、配对实验脚本、模型说明和聚合指标随模块提供，中文混淆矩阵、ROC/AUC 及统计条形图见 [分类图表说明](classification/three_class/reports/figures_zh/图表说明.md)。真实标签和逐患者记录作为私有训练资料保留。`transfer_1_6/` 保存早期二分类迁移学习版本。
+训练代码、配对实验脚本、模型说明和聚合指标随模块提供，英文混淆矩阵、ROC/AUC 及统计条形图见 [分类图表说明](classification/three_class/reports/figures_paper/README.md)。真实标签和逐患者记录作为私有训练资料保留。`transfer_1_6/` 保存早期二分类迁移学习版本。
 
 ### 3. regression — BMD 回归
 

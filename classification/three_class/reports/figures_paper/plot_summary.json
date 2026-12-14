@@ -28,7 +28,42 @@
     "Osteoporosis": 0.9945945945945946
   },
   "macro_auc_ovr": 0.9371483573864525,
-  "source": "Frozen independent test aggregate CSVs",
+  "test_metrics": {
+    "accuracy": 0.8333333333333334,
+    "balanced_accuracy": 0.782010582010582,
+    "macro_f1": 0.7837708504238446,
+    "auc_macro_ovr": 0.9371483573864525
+  },
+  "validation_means": {
+    "clean": {
+      "accuracy": 0.8095238095238095,
+      "balanced_accuracy": 0.8293650793650793,
+      "macro_f1": 0.7933265320612712,
+      "auc_macro_ovr": 0.9062202173313285
+    },
+    "all_train": {
+      "accuracy": 0.8492063492063492,
+      "balanced_accuracy": 0.8492063492063493,
+      "macro_f1": 0.8295194561964427,
+      "auc_macro_ovr": 0.9033972026035518
+    }
+  },
+  "source": "Frozen independent test results and paired validation aggregates",
+  "source_files_sha256": {
+    "class_metrics.csv": "bbfd3b64313e5c61974981ebe8370f9ed0b538ac6cee3c6f9cf0f44bd920fce2",
+    "confusion_matrix.csv": "79ddefac3f27d8416892628ee9813139631b5bcef392cf087bd0aa13a40c9030",
+    "overall_metrics.csv": "4c5d2ac464c6567f6e53c00af10631c618df32ea37e9235d59adffb67e29ea11",
+    "roc_points.csv": "d0bde46f44d4c326884005fa701bd1b052525ca148c1557aa8ed3c4749e6dd16",
+    "validation_comparison.csv": "2e58fa765526a2c28b554456fe910eb99407b34bee3268fcda0153d588716bb1"
+  },
+  "figures": [
+    "confusion_matrix",
+    "roc_auc",
+    "overall_metrics",
+    "class_counts",
+    "class_performance",
+    "validation_comparison"
+  ],
   "formats": [
     "600-dpi PNG",
     "SVG",
