@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OsteoPro v8.5 - 骨科影像数字化工作站</title>
+    <title>基于深度学习与既有CT影像的骨质疏松筛查与预防系统</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
@@ -70,22 +70,148 @@
             box-shadow: 0 1px 3px rgba(0,0,0,0.05);
         }
 
-        .role-selector {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 1rem;
-            margin-bottom: 1.5rem;
+        #authOverlay {
+            --entry-accent: #2457ce;
+            --entry-wash: #edf4ff;
+            background: linear-gradient(135deg, #deebfc 0%, #edf4fa 58%, #f8fafc 100%);
+            padding: 22px;
+            overflow-y: auto;
         }
-        .role-btn {
-            padding: 1rem;
-            border: 2px solid #e2e8f0;
-            border-radius: 6px;
+        #authOverlay[data-login-role="doctor"] {
+            --entry-accent: #087d83;
+            --entry-wash: #e7f7f6;
+        }
+        .login-card {
+            width: min(100%, 468px);
+            max-height: calc(100vh - 44px);
+            overflow-y: auto;
+            background: #fff;
+            border: 1px solid #d6e1ef;
+            border-radius: 16px;
+            box-shadow: 0 22px 60px rgba(30, 64, 120, .14), 0 3px 10px rgba(30, 41, 59, .05);
+        }
+        .login-header {
+            position: relative;
+            padding: 30px 28px 27px;
             text-align: center;
-            cursor: pointer;
-            transition: all 0.2s;
+            color: #fff;
+            background: linear-gradient(115deg, #1d3b91, #2861dc);
+            overflow: hidden;
         }
-        .role-btn.active[data-role="public"] { border-color: #64748b; background: #f8fafc; }
-        .role-btn.active[data-role="doctor"] { border-color: var(--primary-blue); background: #eff6ff; }
+        .login-header::before, .login-header::after {
+            content: '';
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            border: 1px solid rgba(255, 255, 255, .13);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+        .login-header::before { top: -130px; left: -44px; }
+        .login-header::after { bottom: -143px; right: -55px; }
+        .login-brand-icon {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            margin: 0 auto 13px;
+            border-radius: 14px;
+            border: 1px solid rgba(255, 255, 255, .28);
+            background: rgba(255, 255, 255, .15);
+            font-size: 26px;
+        }
+        .login-brand-title { font-size: clamp(18px, 4.8vw, 22px); font-weight: 750; letter-spacing: .01em; line-height: 1.45; }
+        .login-brand-title span { display: block; }
+        .login-brand-subtitle { margin-top: 7px; color: #e4eeff; font-size: 13px; line-height: 1.6; }
+        .role-selector { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid #e2e8f0; background: #f7f9fc; }
+        .role-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 9px;
+            min-height: 59px;
+            padding: 12px 10px;
+            border: 0;
+            border-bottom: 3px solid transparent;
+            color: #64748b;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 650;
+            cursor: pointer;
+            transition: background .18s, color .18s, border-color .18s;
+        }
+        .role-btn + .role-btn { border-left: 1px solid #e8edf4; }
+        .role-btn:hover { background: #f0f4fa; color: #334155; }
+        .role-btn.active { color: var(--entry-accent); background: var(--entry-wash); border-bottom-color: var(--entry-accent); }
+        .role-btn:disabled { cursor: wait; }
+        .role-btn:focus-visible, .login-submit:focus-visible { outline: 2px solid var(--entry-accent); outline-offset: -4px; }
+        .login-form { padding: 23px 29px 21px; }
+        .login-entry-note { color: var(--entry-accent); font-size: 12px; font-weight: 600; margin-bottom: 17px; }
+        .login-label { display: block; margin-bottom: 6px; color: #334155; font-size: 13px; font-weight: 650; }
+        .login-input {
+            display: block;
+            width: 100%;
+            background: #f9fbfe;
+            border: 1px solid #d6dfeb;
+            border-radius: 8px;
+            padding: 11px 13px;
+            outline: none;
+            color: #1e293b;
+            font-size: 14px;
+        }
+        .login-input:focus { border-color: var(--entry-accent); box-shadow: 0 0 0 3px var(--entry-wash); background: #fff; }
+        .login-field { margin-bottom: 15px; }
+        .login-submit {
+            display: block;
+            width: 100%;
+            border-radius: 8px;
+            background: var(--entry-accent);
+            color: #fff;
+            font-size: 15px;
+            font-weight: 700;
+            padding: 13px 16px;
+            margin-top: 17px;
+            transition: filter .18s;
+        }
+        .login-submit:hover { filter: brightness(.94); }
+        .login-submit:disabled { opacity: .7; cursor: wait; }
+        .login-security-note { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 17px; font-size: 12px; color: #78879b; }
+        .login-error { margin: 7px 0; font-size: 13px; color: #b91c1c; line-height: 1.5; font-weight: 600; }
+        .role-badge[data-role="public"] { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .role-badge[data-role="doctor"] { background: #e9f8f6; color: #0f766e; border-color: #adddd8; }
+
+        .result-context-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .result-context-card { padding: 15px 19px; min-width: 0; border-left: 4px solid #94a3b8; }
+        .result-context-label { color: #64748b; font-size: 12px; font-weight: 650; margin-bottom: 7px; }
+        .result-context-value { color: #1e293b; font-size: 18px; font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+        .result-context-value.quality { font-size: 14px; }
+        .prediction-grid { display: grid; grid-template-columns: minmax(205px, .88fr) minmax(0, 2.12fr); gap: 16px; align-items: stretch; }
+        .prediction-card { border-left: 4px solid #1e40af; min-width: 0; padding: 20px 21px; }
+        .bmd-card { display: flex; flex-direction: column; justify-content: center; background: linear-gradient(145deg, #fff 45%, #f2f7ff 100%); }
+        .prediction-kicker { color: #1e40af; font-size: 12px; font-weight: 750; }
+        .bmd-value-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+        .bmd-value { color: #1e3a8a; font-size: clamp(34px, 4vw, 48px); font-weight: 750; line-height: 1.1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+        .bmd-unit { color: #526680; font-size: 13px; font-weight: 650; white-space: nowrap; }
+        .prediction-note { margin-top: 11px; color: #64748b; font-size: 12px; line-height: 1.5; }
+        .classification-heading { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 9px; }
+        .classification-value { color: #1e293b; font-size: 25px; font-weight: 750; line-height: 1.4; margin-top: 5px; }
+        .classification-value[data-class="0"] { color: #1d4ed8; }
+        .classification-value[data-class="1"] { color: #a65e08; }
+        .classification-value[data-class="2"] { color: #be123c; }
+        .classification-tag { color: #526680; background: #f0f4f9; border: 1px solid #e4eaf2; border-radius: 20px; padding: 4px 9px; font-size: 11px; white-space: nowrap; }
+        .classification-scores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 17px; }
+        .classification-score-label { font-size: 12px; color: #475569; font-weight: 600; }
+        .classification-score-number { font-size: 20px; font-weight: 750; margin-top: 3px; font-variant-numeric: tabular-nums; }
+        .classification-score-track { height: 7px; background: #eef2f6; border-radius: 999px; margin-top: 7px; overflow: hidden; }
+        .classification-score-fill { height: 100%; border-radius: 999px; transition: width .3s ease; }
+        @media (max-width: 1080px) { .prediction-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 680px) {
+            .result-context-grid, .classification-scores { grid-template-columns: 1fr; }
+            .login-form { padding: 20px; }
+            .login-header { padding: 23px 17px; }
+            #authOverlay { padding: 12px; }
+            .login-card { max-height: calc(100vh - 24px); }
+        }
 
         #reportTemplate { display: none; }
         .ai-chat-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; padding-bottom:12px; border-bottom:1px solid #e2e8f0; color:#1e3a8a; font-weight:700; }
@@ -109,23 +235,38 @@
 </head>
 <body>
 
-    <div id="authOverlay" class="fixed inset-0 z-[100] bg-slate-100 flex items-center justify-center">
-        <div class="w-full max-w-md p-10 bg-white rounded-lg shadow-sm border border-slate-200">
-            <h2 class="text-2xl font-bold text-slate-800 mb-2">数字化骨科工作站</h2>
-            <p class="text-slate-500 text-sm mb-8">请输入账号与密码登录系统</p>
-            <div class="space-y-4">
-                <input type="text" id="loginUsername" placeholder="用户名" class="w-full border border-slate-300 rounded-md p-3 outline-none focus:border-blue-800 transition-all">
-                <input type="password" id="loginPassword" placeholder="密码" class="w-full border border-slate-300 rounded-md p-3 outline-none focus:border-blue-800 transition-all">
-                <p id="loginError" class="text-red-600 text-sm font-bold hidden"></p>
-                <button onclick="performLogin()" class="w-full bg-blue-900 text-white font-bold py-4 rounded-md hover:bg-blue-800 transition-all">登录系统</button>
+    <div id="authOverlay" data-login-role="public" class="fixed inset-0 z-[100] flex items-center justify-center">
+        <div class="login-card">
+            <header class="login-header">
+                <div class="login-brand-icon" aria-hidden="true"><i class="fa-solid fa-bone"></i></div>
+                <h2 class="login-brand-title"><span>基于深度学习与既有CT影像的</span><span>骨质疏松筛查与预防系统</span></h2>
+                <p class="login-brand-subtitle">CT 影像智能分析 · 骨健康筛查与管理</p>
+            </header>
+            <div class="role-selector" role="group" aria-label="选择登录入口">
+                <button type="button" class="role-btn active" data-role="public" aria-pressed="true" onclick="selectLoginRole('public')"><i class="fa-solid fa-users" aria-hidden="true"></i> 公众端</button>
+                <button type="button" class="role-btn" data-role="doctor" aria-pressed="false" onclick="selectLoginRole('doctor')"><i class="fa-solid fa-user-doctor" aria-hidden="true"></i> 医生端</button>
             </div>
+            <form id="loginForm" class="login-form" onsubmit="performLogin(event)">
+                <p id="loginEntryNote" class="login-entry-note">个人影像筛查 · 历史档案 · 智能解读</p>
+                <div class="login-field">
+                    <label class="login-label" for="loginUsername">账号</label>
+                    <input type="text" id="loginUsername" placeholder="用户名" autocomplete="username" class="login-input" required>
+                </div>
+                <div class="login-field">
+                    <label class="login-label" for="loginPassword">密码</label>
+                    <input type="password" id="loginPassword" placeholder="密码" autocomplete="current-password" class="login-input" required>
+                </div>
+                <p id="loginError" class="login-error hidden" role="alert"></p>
+                <button id="loginSubmit" type="submit" class="login-submit">进入公众端</button>
+                <p class="login-security-note"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i> 账号独立授权 · 保护个人隐私</p>
+            </form>
         </div>
     </div>
 
     <aside class="sidebar">
         <div class="p-6 mb-4 flex items-center gap-3 border-b">
-            <div class="w-8 h-8 bg-blue-900 rounded flex items-center justify-center text-white"><i class="fa-solid fa-microscope text-sm"></i></div>
-            <span class="font-bold text-xl tracking-tight text-slate-800">OsteoPro</span>
+            <div class="w-8 h-8 flex-shrink-0 bg-blue-900 rounded flex items-center justify-center text-white"><i class="fa-solid fa-microscope text-sm"></i></div>
+            <span class="font-bold text-base leading-tight tracking-tight text-slate-800">骨质疏松筛查<br>与预防系统</span>
         </div>
         
         <nav id="nav-public" class="hidden">
@@ -165,10 +306,10 @@
             <div class="max-w-5xl mx-auto space-y-6">
                 <header class="flex justify-between items-end border-b pb-4">
                     <div>
-                        <h1 class="text-2xl font-bold text-slate-800">数字化处理终端</h1>
+                        <h1 class="text-2xl font-bold text-slate-800">CT 影像筛查工作站</h1>
                         <p class="text-slate-500 text-sm">支持标准 DICOM、NPY 序列集</p>
                     </div>
-                    <div id="roleBadge" class="px-3 py-1 bg-slate-100 rounded border border-slate-200 text-xs font-medium text-slate-600">系统初始化中</div>
+                    <div id="roleBadge" class="role-badge px-3 py-1 bg-slate-100 rounded border border-slate-200 text-xs font-medium text-slate-600">系统初始化中</div>
                 </header>
 
                 <div class="viewport-container flex-col" id="viewport">
@@ -205,52 +346,52 @@
                     <button id="dicomRetryButton" type="button" onclick="retryDicomTask(false)" class="hidden mt-4 bg-blue-900 text-white px-4 py-2 rounded">重试任务</button>
                     <p class="text-xs text-slate-400 mt-3">任务在本机后台运行，切换页面后可从处理记录继续查看。</p>
                 </section>
-                <div id="dataDisplayPanel" class="flex flex-col space-y-4">
+                <div id="dataDisplayPanel" class="flex flex-col space-y-4" style="display:none">
                     <div class="flex justify-between items-center border-b pb-4">
                         <h3 id="panelPatientName" class="text-xl font-bold text-slate-800">受检者：--</h3>
                         <button onclick="resetScanner()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-4 py-2 rounded border text-xs font-bold">重新载入序列</button>
                     </div>
                     
-                    <div class="grid grid-cols-3 gap-4">
-                        <div class="standard-card border-l-4 border-l-slate-400">
-                            <p class="text-[10px] text-slate-500 uppercase font-bold">椎体定位</p>
-                            <p class="text-lg font-bold mt-1 text-slate-800">T10-T12</p>
+                    <div class="result-context-grid">
+                        <div class="standard-card result-context-card">
+                            <p class="result-context-label">椎体定位</p>
+                            <p class="result-context-value">T10–T12</p>
                         </div>
-                        <div class="standard-card border-l-4 border-l-slate-400">
-                            <p class="text-[10px] text-slate-500 uppercase font-bold">输入方式</p>
-                            <p id="resInputKind" class="text-lg font-bold mt-1 text-slate-800">--</p>
+                        <div class="standard-card result-context-card">
+                            <p class="result-context-label">输入方式</p>
+                            <p id="resInputKind" class="result-context-value">--</p>
                         </div>
-                        <div class="standard-card border-l-4 border-l-slate-400">
-                            <p class="text-[10px] text-slate-500 uppercase font-bold">输入质控</p>
-                            <p id="resQuality" class="text-sm font-bold mt-1 text-slate-800">--</p>
-                        </div>
-                        <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">骨密度 BMD（g/cm²）</p>
-                            <p id="resBMD" class="text-2xl font-bold mt-1">--</p>
-                        </div>
-                        <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">T-Score（DXA 报告）</p>
-                            <p id="resT" class="text-2xl font-bold mt-1">--</p>
-                        </div>
-                        <div class="standard-card border-l-4 border-l-blue-900">
-                            <p class="text-[10px] text-blue-900 uppercase font-bold">Z-Score</p>
-                            <p id="resZ" class="text-2xl font-bold mt-1">--</p>
+                        <div class="standard-card result-context-card">
+                            <p class="result-context-label">输入质控</p>
+                            <p id="resQuality" class="result-context-value quality">--</p>
                         </div>
                     </div>
-                    <section class="standard-card border-l-4 border-l-blue-900" aria-label="三分类预测结果">
-                        <div class="flex flex-col md:flex-row md:items-center gap-6">
-                            <div class="md:w-1/3">
-                                <p class="text-xs text-blue-900 font-bold">骨质疏松三分类</p>
-                                <p id="resClass" class="text-2xl font-bold text-slate-800 mt-2">--</p>
-                                <p class="text-xs text-slate-500 mt-2">分类模型独立预测，以下为三类模型得分</p>
+                    <div class="flex items-center gap-2 mt-1"><h3 class="text-sm font-bold text-slate-700">双模型预测结果</h3><span class="h-px flex-1 bg-slate-200" aria-hidden="true"></span></div>
+                    <div class="prediction-grid" aria-label="双模型预测结果" aria-live="polite">
+                        <section class="standard-card prediction-card bmd-card" aria-label="骨密度回归预测结果">
+                            <p class="prediction-kicker">骨密度 BMD</p>
+                            <div class="bmd-value-row">
+                                <p id="resBMD" class="bmd-value">--</p>
+                                <span class="bmd-unit">g/cm²</span>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 flex-1">
-                                <div><p class="text-sm text-slate-600">正常</p><p id="resProb0" class="font-bold text-lg text-blue-800">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar0" class="h-2 bg-blue-600 rounded" style="width:0%"></div></div></div>
-                                <div><p class="text-sm text-slate-600">骨量减少</p><p id="resProb1" class="font-bold text-lg text-amber-700">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar1" class="h-2 bg-amber-500 rounded" style="width:0%"></div></div></div>
-                                <div><p class="text-sm text-slate-600">骨质疏松</p><p id="resProb2" class="font-bold text-lg text-rose-700">--</p><div class="h-2 bg-slate-100 rounded mt-2"><div id="resProbBar2" class="h-2 bg-rose-500 rounded" style="width:0%"></div></div></div>
+                            <p class="prediction-note">T10–T12 影像回归预测</p>
+                        </section>
+                        <section class="standard-card prediction-card" aria-label="三分类预测结果">
+                            <div class="classification-heading">
+                                <div>
+                                    <p class="prediction-kicker">骨质疏松三分类</p>
+                                    <p id="resClass" class="classification-value">--</p>
+                                </div>
+                                <span class="classification-tag">独立分类模型</span>
                             </div>
-                        </div>
-                    </section>
+                            <div class="classification-scores">
+                                <div><p class="classification-score-label">正常</p><p id="resProb0" class="classification-score-number text-blue-800">--</p><div class="classification-score-track"><div id="resProbBar0" class="classification-score-fill bg-blue-600" style="width:0%"></div></div></div>
+                                <div><p class="classification-score-label">骨量减少</p><p id="resProb1" class="classification-score-number text-amber-700">--</p><div class="classification-score-track"><div id="resProbBar1" class="classification-score-fill bg-amber-500" style="width:0%"></div></div></div>
+                                <div><p class="classification-score-label">骨质疏松</p><p id="resProb2" class="classification-score-number text-rose-700">--</p><div class="classification-score-track"><div id="resProbBar2" class="classification-score-fill bg-rose-500" style="width:0%"></div></div></div>
+                            </div>
+                            <p class="prediction-note">三类模型得分，最高得分对应预测类别</p>
+                        </section>
+                    </div>
                 </div>
 
                 <section id="dicomPreviewPanel" class="hidden standard-card"><h3 class="font-bold text-blue-900 mb-3">影像处理预览</h3><div id="dicomPreviews" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div></section>
@@ -289,7 +430,7 @@
     </div>
 
     <div id="reportTemplate" style="padding: 40px; font-family: sans-serif; color: #000;">
-        <h1 style="text-align: center; font-size: 24px; border-bottom: 2px solid #000; padding-bottom: 10px;">数字化骨科模型分析参考报告</h1>
+        <h1 style="text-align: center; font-size: 23px; border-bottom: 2px solid #000; padding-bottom: 10px;">骨质疏松筛查分析参考报告</h1>
         <div style="display: grid; grid-template-columns: 1fr 1fr; margin-top: 20px; line-height: 2;">
             <div><strong>姓名：</strong><span id="rptName">--</span></div>
             <div><strong>性别：</strong><span id="rptGender">--</span></div>
@@ -308,15 +449,17 @@
             --
         </p>
         <div style="margin-top: 50px; text-align: right;">
-            <p>模型分析工具：OsteoPro AI 系统</p>
+            <p>模型分析工具：基于深度学习与既有CT影像的骨质疏松筛查与预防系统</p>
             <p>审核日期：<span id="rptSignDate">--</span></p>
         </div>
     </div>
 
     <script>
         let currentUser = { role: 'public', name: '--', username: '' };
-        let currentResults = { bmd: null, t_score: null, z_score: null, classification: null };
+        let currentResults = { bmd: null, t_score: null, classification: null };
         let sessionGeneration = 0;
+        let selectedLoginRole = 'public';
+        let loginPending = false;
 
         function esc(s) {
             return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -342,13 +485,50 @@
             el.classList.remove('hidden');
         }
 
-        async function performLogin() {
+        function selectLoginRole(role, preserveCredentials = false) {
+            if (!['public', 'doctor'].includes(role)) return;
+            if (role !== selectedLoginRole && !preserveCredentials) {
+                document.getElementById('loginUsername').value = '';
+                document.getElementById('loginPassword').value = '';
+            }
+            selectedLoginRole = role;
+            document.getElementById('authOverlay').dataset.loginRole = role;
+            document.querySelectorAll('.role-btn').forEach(button => {
+                const active = button.dataset.role === role;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            });
+            document.getElementById('loginEntryNote').textContent = role === 'doctor'
+                ? '影像分析 · 患者管理 · 专业解读'
+                : '个人影像筛查 · 历史档案 · 智能解读';
+            document.getElementById('loginError').classList.add('hidden');
+            updateLoginPending(loginPending);
+        }
+
+        function updateLoginPending(pending) {
+            loginPending = pending;
+            const submit = document.getElementById('loginSubmit');
+            submit.disabled = pending;
+            submit.textContent = pending ? '正在登录…' : selectedLoginRole === 'doctor' ? '进入医生端' : '进入公众端';
+            document.querySelectorAll('.role-btn').forEach(button => button.disabled = pending);
+        }
+
+        function loginSideForRole(role) {
+            return role === 'doctor' || role === 'admin' ? 'doctor' : role === 'public' ? 'public' : null;
+        }
+
+        async function performLogin(event) {
+            if (event) event.preventDefault();
+            if (loginPending) return;
             const username = document.getElementById('loginUsername').value.trim();
             const password = document.getElementById('loginPassword').value;
             if (!username || !password) {
                 showLoginError('请输入用户名和密码');
                 return;
             }
+            const requestedSide = selectedLoginRole;
+            document.getElementById('loginError').classList.add('hidden');
+            updateLoginPending(true);
             try {
                 const res = await fetch('/api/login', {
                     method: 'POST',
@@ -360,16 +540,25 @@
                     showLoginError(data.error || '登录失败');
                     return;
                 }
+                const accountSide = loginSideForRole(data.role);
+                if (!accountSide || accountSide !== requestedSide) {
+                    showLoginError(accountSide === 'doctor' ? '该账号属于医生端，请切换至医生端登录。'
+                        : accountSide === 'public' ? '该账号属于公众端，请切换至公众端登录。' : '该账号的角色无效。');
+                    return;
+                }
                 localStorage.setItem('token', data.token);
                 currentUser = { role: data.role, name: data.name, username: data.username };
                 enterApp();
             } catch (err) {
                 showLoginError('后端连接失败: ' + err);
+            } finally {
+                updateLoginPending(false);
             }
         }
 
         function enterApp() {
             const isDoctorSide = currentUser.role === 'doctor' || currentUser.role === 'admin';
+            selectLoginRole(isDoctorSide ? 'doctor' : 'public', true);
             document.getElementById('nav-public').classList.toggle('hidden', isDoctorSide);
             document.getElementById('nav-doctor').classList.toggle('hidden', !isDoctorSide);
             document.getElementById('sideUser').innerText = currentUser.name;
@@ -377,11 +566,14 @@
             document.getElementById('loginError').classList.add('hidden');
             document.getElementById('loginPassword').value = '';
             document.getElementById('authOverlay').classList.add('hidden');
-            document.getElementById('roleBadge').textContent = isDoctorSide ? '医生工作站' : '个人筛查';
+            const roleBadge = document.getElementById('roleBadge');
+            roleBadge.textContent = isDoctorSide ? '医生工作站' : '个人筛查';
+            roleBadge.dataset.role = isDoctorSide ? 'doctor' : 'public';
             if (typeof refreshDicomTasks === 'function') refreshDicomTasks();
         }
 
         function logout() {
+            const previousSide = loginSideForRole(currentUser.role) || selectedLoginRole;
             document.getElementById('dicomRecentSelect').replaceChildren();
             document.getElementById('dicomRecent').classList.add('hidden');
             sessionGeneration++;
@@ -395,6 +587,9 @@
             document.querySelector('#nav-doctor [data-page="uploadPage"]').classList.add('active');
             localStorage.removeItem('token');
             currentUser = { role: 'public', name: '--', username: '' };
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            selectLoginRole(previousSide, true);
             document.getElementById('authOverlay').classList.remove('hidden');
         }
 
@@ -448,7 +643,10 @@
 
         function renderClassification(value) {
             const classification = normalizedClassification(value);
-            document.getElementById('resClass').textContent = classification?.class_name || '该记录未含分类，请重新分析';
+            const classElement = document.getElementById('resClass');
+            classElement.textContent = classification?.class_name || '该记录未含分类，请重新分析';
+            if (classification) classElement.dataset.class = String(classification.label);
+            else delete classElement.dataset.class;
             SCREENING_CLASSES.forEach((name, index) => {
                 const score = classification?.probabilities[name];
                 document.getElementById('resProb' + index).textContent = score === undefined ? '--' : (score * 100).toFixed(1) + '%';
@@ -457,11 +655,9 @@
         }
 
         function applyScreeningResult(data) {
-            currentResults = {bmd: data.bmd, t_score: data.t_score ?? null, z_score: data.z_score ?? null,
+            currentResults = {bmd: data.bmd, t_score: data.t_score ?? null,
                               classification: normalizedClassification(data.classification)};
             document.getElementById('resBMD').textContent = data.bmd;
-            document.getElementById('resT').textContent = currentResults.t_score ?? '--';
-            document.getElementById('resZ').textContent = currentResults.z_score ?? '--';
             renderClassification(currentResults.classification);
             setAIResults(currentResults);
         }
@@ -529,15 +725,17 @@
             analysisGeneration++;
             if (analysisController) analysisController.abort();
             analysisController = null;
-            currentResults = { bmd: null, t_score: null, z_score: null, classification: null };
+            currentResults = { bmd: null, t_score: null, classification: null };
             resetAIContext();
             document.getElementById('dataDisplayPanel').style.display = 'none';
             document.getElementById('viewport').style.display = 'flex';
             document.getElementById('uploadPrompt').classList.remove('hidden');
             document.getElementById('scanLine').classList.add('hidden');
             document.getElementById('fileInput').value = '';
-            for (const id of ['resBMD', 'resT', 'resZ']) document.getElementById(id).innerText = '--';
-            document.getElementById('resClass').textContent = '--';
+            for (const id of ['resBMD', 'resInputKind', 'resQuality']) document.getElementById(id).innerText = '--';
+            const classElement = document.getElementById('resClass');
+            classElement.textContent = '--';
+            delete classElement.dataset.class;
             SCREENING_CLASSES.forEach((_, index) => {
                 document.getElementById('resProb' + index).textContent = '--';
                 document.getElementById('resProbBar' + index).style.width = '0%';
@@ -850,7 +1048,7 @@
             
             const opt = {
                 margin: 10,
-                filename: `骨科模型分析参考报告_${currentUser.name}.pdf`,
+                filename: `骨质疏松筛查分析参考报告_${currentUser.name}.pdf`,
                 image: { type: 'jpeg', quality: 0.98 },
                 html2canvas: { scale: 2 },
                 jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
